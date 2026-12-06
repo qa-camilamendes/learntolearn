@@ -1,0 +1,13 @@
+Recorte da execução com PostgreSQL em tmpfs, serviços simulados e NODE_OPTIONS=--trace-warnings.
+Regressão padrão: 210 testes aprovados em 7 arquivos, 5 casos reservados ao perfil.
+Perfil: 5 testes aprovados, 63 filtrados.
+MaxListenersExceededWarning: nenhuma ocorrência no log da regressão e do perfil após a troca do harness.
+
+Série, HTTP, p95 de resposta, p95 de espera amostrada, fila máxima do pool, deadlocks observados
+slow-2000ms-6-reads-and-booking, 6x200 e 1x201, 2070 ms, 0 ms, 0, 0
+lookup-timeout, 1x503, 5024 ms, 0 ms, 0, 0
+20-workers-same-slot, 1x201 e 19x409, 565 ms, 380 ms, 4, 0
+20-workers-distinct-slots, 20x201, 1251 ms, 1026 ms, 11, 0
+50-cancel-retry-races, 50x204, 26 ms, 0 ms, 0, 0
+
+O amostrador de locks usa intervalos de 200 ms. Zero indica ausência de espera capturada.

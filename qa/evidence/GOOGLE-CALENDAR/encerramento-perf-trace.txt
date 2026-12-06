@@ -1,0 +1,19 @@
+Recorte sanitizado do perfil isolado com PostgreSQL em tmpfs e Google simulado.
+Configuração de execução: GCAL_PERF=1, NODE_OPTIONS=--trace-warnings.
+
+MaxListenersExceededWarning: 11 listening listeners added to [Server]. MaxListeners is 10.
+    at Test.end (/app/node_modules/supertest/lib/test.js:231:14)
+MaxListenersExceededWarning: 11 error listeners added to [Server]. MaxListeners is 10.
+    at Test.end (/app/node_modules/supertest/lib/test.js:232:14)
+MaxListenersExceededWarning: 11 close listeners added to [Server]. MaxListeners is 10.
+    at Test.end (/app/node_modules/supertest/lib/test.js:233:14)
+
+Série                                  HTTP             p95 HTTP   p95 espera   Amostras de lock   Fila máx.   Deadlocks
+slow-2000ms-6-reads-and-booking          6×200, 1×201     2057 ms    0 ms         0                 0          0
+lookup-timeout                         1×503            5017 ms    0 ms         0                 0          0
+20-workers-same-slot                    1×201, 19×409     458 ms   58 ms         5                 0          0
+20-workers-distinct-slots              20×201             551 ms  345 ms         8                11          0
+50-cancel-retry-races                  50×204              11 ms    0 ms         0                 0          0
+
+Vitest: 5 aprovados e 61 fora do filtro de desempenho.
+Tempo de espera estimado pela amostragem de 200 ms mais fechamento da janela. Zero indica ausência de espera capturada.

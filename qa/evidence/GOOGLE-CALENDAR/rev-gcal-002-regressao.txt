@@ -1,0 +1,14 @@
+REV-GCAL-002 — 04/12/2026
+
+Regressão em PostgreSQL isolado após migrations 0000–0014.
+backend-test-1  |  ✓ tests/google-calendar.test.ts (64 tests | 5 skipped) 25879ms
+backend-test-1  |  Test Files  7 passed (7)
+backend-test-1  |       Tests  206 passed | 5 skipped (211)
+backend-test-1  |    Duration  101.12s (transform 847ms, setup 0ms, import 7.47s, tests 92.20s, environment 1ms)
+backend-test-1 exited with code 0
+
+Navegador com API simulada.
+✔ separate logins, role redirects, direct URL protection, public navigation and logout (21773.0668ms)
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0

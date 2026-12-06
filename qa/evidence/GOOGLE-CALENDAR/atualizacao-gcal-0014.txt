@@ -1,0 +1,22 @@
+ATUALIZACAO-GCAL-0014 — 04/12/2026
+Recortes das verificações, sem valores de credenciais nem identificadores remotos.
+
+Original pre-0013 backup = OK
+Rollback image: learn-to-learn-backend:before-gcal-0014-20261204-133750 sha256:0fa394af40d449d108634334acf7be2f0da62e910f169e10df8f51b35961a943
+Backup size: 111016 bytes
+SHA-256 verified: D3DE72BF002BA554D61E8BAAEE7AF95F034CC1D0B14C3602BB6303F6C22932C7
+Restore copy SHA-256 = OK
+Restored public tables and sequences = OK
+Restored migration history = OK
+Restored aggregate counts = OK
+Backup validation gate passed.
+Applied migration 0014_google_calendar_imports.sql
+Post-0014 original public tables and sequences, including all Google event columns = OK
+Post-0014 prior migration history = OK
+Import structure: 4 columns, primary key, foreign key, state check, 0 rows
+New backend image: sha256:fbf8674bdf5ef8e7d99a6e509af42d9f29d924abfec679991d499fce85c78754
+
+Snapshot local e tentativa GET somente leitura:
+{"db":{"integrationStatus":"CONNECTED","connected":true,"mapped":9,"priorCalendar":0,"pending":0,"pendingDeletes":0,"snapshot":"2026-12-04T16:40:43.336Z","horizon":"2027-03-04T16:40:43.336Z","reconciliation":{"newPlatformEvents":0,"newRevisions":0,"potentialExistingPatches":0,"potentialInitialPosts":0,"potentialDeletes":0}}}
+{"warning":"ACCESS_TOKEN_EXPIRED","refreshAttempted":false}
+{"remote":"READ_ONLY_INCOMPLETE","httpStatus":401,"errorType":"Error"}

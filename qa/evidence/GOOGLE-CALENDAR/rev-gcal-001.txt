@@ -1,0 +1,40 @@
+REV-GCAL-001 — 04/12/2026
+
+Integração no projeto isolado learn-to-learn-qa. Trecho da saída sem códigos de cor.
+
+backend-test-1  | Applied migration 0013_google_calendar_slots.sql
+backend-test-1  |  ✓ tests/integration.test.ts (73 tests) 37958ms
+backend-test-1  |  ✓ tests/google-calendar.test.ts (41 tests) 16054ms
+backend-test-1  |  ✓ tests/plans.test.ts (19 tests) 10918ms
+backend-test-1  |  ✓ tests/lead-stages.test.ts (14 tests) 5314ms
+backend-test-1  |  ✓ tests/billing.test.ts (18 tests) 10073ms
+backend-test-1  |  ✓ tests/lead-automations.test.ts (13 tests) 2266ms
+backend-test-1  |  ✓ tests/admin-access.test.ts (10 tests) 64ms
+backend-test-1  |  Test Files  7 passed (7)
+backend-test-1  |       Tests  188 passed (188)
+backend-test-1  |    Duration  93.35s (transform 849ms, setup 0ms, import 8.97s, tests 82.65s, environment 1ms)
+backend-test-1 exited with code 0
+
+Ensaio em learn-to-learn-backup-rehearsal, PostgreSQL em tmpfs com dados fictícios.
+
+;     Format: CUSTOM
+;     Dumped from database version: 17.11
+SHA256 conferido após cópia binária
+BEGIN
+ALTER DATABASE
+ALTER DATABASE
+COMMIT
+ restored_rows
+---------------
+             2
+(1 row)
+
+Última reexecução no Chrome após a correção do painel.
+
+✔ separate logins, role redirects, direct URL protection, public navigation and logout (13860.258ms)
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+ℹ duration_ms 14297.7587
+
+✓ built in 379ms

@@ -1,0 +1,12 @@
+PREVIA-GCAL-0014 — 04/12/2026
+Trechos sanitizados da execução isolada. Sem tokens, títulos ou IDs remotos.
+
+{"renewal":"SUCCESS","httpStatus":200,"rotation":false}
+{"remote":"READ_ONLY_COMPLETE","snapshot":"2026-12-04T16:52:55.518Z","horizon":"2027-03-04T16:52:55.518Z","permissions":{"primaryRole":"owner","selectedRole":"owner","eventsReadable":true},"totals":{"exactTitleInsideUnlinked":0,"occupied":0,"invalidDuration":0,"recurringOccurrences":0,"allDay":0,"conflicting":0,"internalConflicting":0,"externalConflicting":0,"conflictsWithEarlierCandidate":0,"invalidOriginStatusOrTime":0,"alreadyMarkedWithoutLocalLink":0,"eligible":0,"candidatePrivateMarks":0},"futureUnlinkedExactTitleOutside":0,"linkedRemote":{"found":9,"ownershipVerified":9,"inaccessibleOrMissing":0},"storedCredentialsUnchanged":true}
+{"requests":{"oauthPost":1,"eventGets":11,"calendarListGets":1,"eventWrites":0}}
+
+Verificação após a retomada, sem repetir o OAuth:
+learn_to_learn|0014_google_calendar_imports.sql|15
+integracao|CONNECTED|t
+contagens|{"usuarios" : 3, "alunos" : 2, "disponiveis" : 13, "reservados" : 1, "concluidos" : 1, "reservas" : 2, "vinculos" : 9, "pendencias" : 0, "importados" : 0}
+Backend: Exited (0). PostgreSQL: healthy.
