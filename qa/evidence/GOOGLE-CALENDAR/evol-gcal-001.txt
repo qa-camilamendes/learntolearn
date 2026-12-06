@@ -1,0 +1,39 @@
+EVOL-GCAL-001 — 04/12/2026
+
+Regressão em learn-to-learn-qa-evolution-final, após migrations 0000–0014.
+backend-test-1  |  ✓ tests/google-calendar.test.ts (58 tests | 4 skipped) 21425ms
+backend-test-1  |  Test Files  7 passed (7)
+backend-test-1  |       Tests  201 passed | 4 skipped (205)
+backend-test-1  |    Duration  99.02s (transform 1.64s, setup 0ms, import 9.15s, tests 88.26s, environment 1ms)
+backend-test-1 exited with code 0
+
+Navegador com API simulada.
+✔ separate logins, role redirects, direct URL protection, public navigation and logout (15083.8441ms)
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+ℹ duration_ms 15525.0151
+
+Perfil em learn-to-learn-perf-recheck, PostgreSQL em tmpfs e Google simulado.
+GCAL_PERF {"name":"read-public-100-1-50ms","latencyMs":{"p50":62,"p95":85,"p99":85,"p100":85},"lockWaitSampleMs":{"p50":0,"p95":0,"p99":0,"p100":0},"lockSamples":0,"maxPoolQueue":0,"googleRequests":3,"http":{"200":3},"observedDeadlocks":0}
+GCAL_PERF {"name":"read-public-100-5-50ms","latencyMs":{"p50":179,"p95":296,"p99":296,"p100":296},"lockWaitSampleMs":{"p50":203,"p95":404,"p99":404,"p100":404},"lockSamples":6,"maxPoolQueue":0,"googleRequests":15,"http":{"200":15},"observedDeadlocks":0}
+GCAL_PERF {"name":"read-public-100-20-50ms","latencyMs":{"p50":608,"p95":1109,"p99":1163,"p100":1163},"lockWaitSampleMs":{"p50":609,"p95":1222,"p99":2030,"p100":2030},"lockSamples":31,"maxPoolQueue":11,"googleRequests":60,"http":{"200":60},"observedDeadlocks":0}
+GCAL_PERF {"name":"read-admin-100-1-50ms","latencyMs":{"p50":60,"p95":65,"p99":65,"p100":65},"lockWaitSampleMs":{"p50":0,"p95":0,"p99":0,"p100":0},"lockSamples":0,"maxPoolQueue":0,"googleRequests":3,"http":{"200":3},"observedDeadlocks":0}
+GCAL_PERF {"name":"read-admin-100-5-50ms","latencyMs":{"p50":167,"p95":280,"p99":280,"p100":280},"lockWaitSampleMs":{"p50":202,"p95":405,"p99":405,"p100":405},"lockSamples":6,"maxPoolQueue":0,"googleRequests":15,"http":{"200":15},"observedDeadlocks":0}
+GCAL_PERF {"name":"read-admin-100-20-50ms","latencyMs":{"p50":631,"p95":1156,"p99":1296,"p100":1296},"lockWaitSampleMs":{"p50":606,"p95":1423,"p99":1622,"p100":1622},"lockSamples":31,"maxPoolQueue":10,"googleRequests":60,"http":{"200":60},"observedDeadlocks":0}
+GCAL_PERF {"name":"read-public-1000-1-50ms","latencyMs":{"p50":197,"p95":222,"p99":222,"p100":222},"lockWaitSampleMs":{"p50":0,"p95":0,"p99":0,"p100":0},"lockSamples":0,"maxPoolQueue":0,"googleRequests":3,"http":{"200":3},"observedDeadlocks":0}
+GCAL_PERF {"name":"read-public-1000-5-50ms","latencyMs":{"p50":300,"p95":437,"p99":437,"p100":437},"lockWaitSampleMs":{"p50":206,"p95":206,"p99":206,"p100":206},"lockSamples":9,"maxPoolQueue":0,"googleRequests":15,"http":{"200":15},"observedDeadlocks":0}
+GCAL_PERF {"name":"read-public-1000-20-50ms","latencyMs":{"p50":1041,"p95":1570,"p99":1626,"p100":1626},"lockWaitSampleMs":{"p50":609,"p95":1018,"p99":1019,"p100":1019},"lockSamples":34,"maxPoolQueue":11,"googleRequests":60,"http":{"200":60},"observedDeadlocks":0}
+GCAL_PERF {"name":"read-admin-1000-1-50ms","latencyMs":{"p50":101,"p95":106,"p99":106,"p100":106},"lockWaitSampleMs":{"p50":0,"p95":0,"p99":0,"p100":0},"lockSamples":0,"maxPoolQueue":0,"googleRequests":3,"http":{"200":3},"observedDeadlocks":0}
+GCAL_PERF {"name":"read-admin-1000-5-50ms","latencyMs":{"p50":243,"p95":375,"p99":375,"p100":375},"lockWaitSampleMs":{"p50":207,"p95":412,"p99":412,"p100":412},"lockSamples":8,"maxPoolQueue":0,"googleRequests":15,"http":{"200":15},"observedDeadlocks":0}
+GCAL_PERF {"name":"read-admin-1000-20-50ms","latencyMs":{"p50":715,"p95":1270,"p99":1436,"p100":1436},"lockWaitSampleMs":{"p50":605,"p95":1071,"p99":2860,"p100":2860},"lockSamples":32,"maxPoolQueue":8,"googleRequests":60,"http":{"200":60},"observedDeadlocks":0}
+GCAL_PERF {"name":"slow-500ms-6-reads-and-booking","latencyMs":{"p50":2042,"p95":3582,"p99":3582,"p100":3582},"lockWaitSampleMs":{"p50":1428,"p95":2855,"p99":2855,"p100":2855},"lockSamples":6,"maxPoolQueue":0,"googleRequests":15,"http":{"200":6,"201":1},"observedDeadlocks":0}
+GCAL_PERF {"name":"slow-2000ms-6-reads-and-booking","latencyMs":{"p50":8054,"p95":14095,"p99":14095,"p100":14095},"lockWaitSampleMs":{"p50":5906,"p95":12017,"p99":12017,"p100":12017},"lockSamples":6,"maxPoolQueue":0,"googleRequests":15,"http":{"200":6,"201":1},"observedDeadlocks":0}
+GCAL_PERF {"name":"lookup-timeout","latencyMs":{"p50":5028,"p95":5028,"p99":5028,"p100":5028},"lockWaitSampleMs":{"p50":0,"p95":0,"p99":0,"p100":0},"lockSamples":0,"maxPoolQueue":0,"googleRequests":2,"http":{"503":1},"observedDeadlocks":0}
+GCAL_PERF {"name":"20-workers-same-slot","latencyMs":{"p50":212,"p95":247,"p99":251,"p100":251},"lockWaitSampleMs":{"p50":49,"p95":49,"p99":49,"p100":49},"lockSamples":8,"maxPoolQueue":2,"googleRequests":2,"http":{"201":1,"409":19},"observedDeadlocks":0}
+GCAL_PERF {"name":"20-workers-distinct-slots","latencyMs":{"p50":1232,"p95":1608,"p99":1685,"p100":1685},"lockWaitSampleMs":{"p50":610,"p95":1421,"p99":1421,"p100":1421},"lockSamples":13,"maxPoolQueue":11,"googleRequests":40,"http":{"201":20},"observedDeadlocks":0}
+GCAL_PERF {"name":"parallel-outbox-and-manual-retry","latencyMs":{"p50":99,"p95":99,"p99":99,"p100":99},"lockWaitSampleMs":{"p50":0,"p95":0,"p99":0,"p100":0},"lockSamples":0,"maxPoolQueue":0,"googleRequests":23,"http":{"200":1},"observedDeadlocks":0}
+GCAL_PERF {"name":"50-cancel-retry-races","latencyMs":{"p50":7,"p95":12,"p99":22,"p100":22},"lockWaitSampleMs":{"p50":152,"p95":204,"p99":204,"p100":204},"lockSamples":2,"maxPoolQueue":0,"googleRequests":250,"http":{"204":50},"observedDeadlocks":0}
+ Test Files  1 passed (1)
+      Tests  4 passed | 54 skipped (58)
+   Duration  53.21s (transform 410ms, setup 0ms, import 1.26s, tests 51.75s, environment 0ms)

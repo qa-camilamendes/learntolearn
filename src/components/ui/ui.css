@@ -1,6 +1,6 @@
 .button {
   display: inline-flex;
-  min-height: 48px;
+  min-height: var(--control-height);
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
@@ -9,7 +9,7 @@
   border-radius: var(--radius-pill);
   cursor: pointer;
   font-size: var(--text-button);
-  font-weight: 700;
+  font-weight: var(--weight-control);
   line-height: 1;
   transition: color var(--transition-fast), background-color var(--transition-fast),
     border-color var(--transition-fast), transform var(--transition-fast);
@@ -46,6 +46,9 @@
 .button--outline:hover {
   background: var(--color-soft-green);
 }
+
+.button--danger { color: var(--color-error); border-color: var(--color-error-border); background: transparent; }
+.button--danger:hover { background: var(--color-error-surface); }
 
 .button--accent {
   color: var(--color-primary);
@@ -107,7 +110,7 @@
 .editorial-heading {
   color: var(--color-primary);
   font-family: var(--font-editorial);
-  font-weight: 400;
+  font-weight: var(--heading-weight, var(--weight-title));
 }
 
 .editorial-heading--display {
@@ -145,9 +148,9 @@
 }
 
 .state-panel--error {
-  color: #8c3434;
-  border-color: #e7b8b8;
-  background: #fff1f1;
+  color: var(--color-error);
+  border-color: var(--color-error-border);
+  background: var(--color-error-surface);
 }
 
 .state-panel__icon {
@@ -159,14 +162,14 @@
   margin-top: var(--space-5);
   color: var(--color-primary);
   font-family: var(--font-editorial);
-  font-size: 2.25rem;
-  font-weight: 400;
+  font-size: clamp(1.45rem, 3vw, 2rem);
+  font-weight: var(--heading-weight, var(--weight-title));
   line-height: 1.1;
 }
 
-.dialog-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: var(--space-5); background: rgba(20, 36, 29, .64); }
-.dialog-card { width: min(100%, 540px); max-height: min(90vh, 720px); overflow-y: auto; padding: var(--space-7); border-radius: var(--radius-large); background: var(--color-surface); box-shadow: var(--shadow-hero); }
-.dialog-card h2 { color: var(--color-primary); font-family: var(--font-editorial); font-size: 2rem; font-weight: 400; }
+.dialog-card::backdrop { background: rgba(20, 36, 29, .64); }
+.dialog-card { width: min(calc(100% - 32px), 540px); max-height: min(90dvh, 720px); overflow-y: auto; padding: var(--space-6); color: var(--color-foreground); border: 1px solid var(--color-border); border-radius: var(--radius-large); background: var(--color-surface); box-shadow: var(--shadow-hero); }
+.dialog-card h2 { color: var(--color-primary); font-family: var(--font-editorial); font-size: 2rem; font-weight: var(--heading-weight, var(--weight-title)); }
 .dialog-card__content { margin-top: var(--space-5); color: var(--color-muted-text); line-height: 1.7; }
 .dialog-card__actions { display: flex; flex-direction: column-reverse; gap: var(--space-3); margin-top: var(--space-7); }
 .dialog-card__actions .button { flex: 1; }
@@ -175,3 +178,15 @@
   .dialog-card { padding: var(--space-8); }
   .dialog-card__actions { flex-direction: row; justify-content: flex-end; }
 }
+
+.form-field { display: grid; gap: var(--space-2); }
+.form-field label { color: var(--color-primary); font-size: .8rem; font-weight: var(--weight-label); }
+.form-field input,
+.form-field textarea,
+.form-field select { width: 100%; min-width: 0; min-height: var(--control-height); padding: 12px 14px; color: var(--color-foreground); border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-background); font-size: 1rem; }
+.form-field textarea { min-height: 96px; resize: vertical; }
+.form-field input:focus,
+.form-field textarea:focus,
+.form-field select:focus { border-color: var(--color-primary); outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.form-error { padding: var(--space-3) var(--space-4); color: var(--color-error); border: 1px solid var(--color-error-border); border-radius: var(--radius-control); background: var(--color-error-surface); font-size: .875rem; line-height: 1.5; }
+.form-success { padding: var(--space-3) var(--space-4); color: var(--color-primary); border-radius: var(--radius-control); background: var(--color-soft-green); font-size: .875rem; }

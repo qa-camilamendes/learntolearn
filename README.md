@@ -2,9 +2,30 @@
 
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black) ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white) ![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
-> Projeto acadêmico de gestão de aulas de inglês, com agenda, relacionamento comercial e acompanhamento financeiro.
+## Sobre o projeto
 
-Plataforma para a jornada do primeiro contato às aulas regulares: interesse público, cadastro de aluno, agenda, reservas, funil comercial, planos e controle financeiro. A aplicação funciona localmente; domínio, hospedagem e envio institucional de e-mail ainda aguardam configuração/homologação.
+O **Learn to Learn English** é uma plataforma web desenvolvida em equipe como projeto acadêmico da disciplina de **Laboratório de Software**, do **4º período do curso de Engenharia de Software da Universidade Paranaense (UNIPAR)**, em 2026.
+
+O projeto partiu das necessidades de um cliente real. O trabalho permitiu à equipe aplicar os conhecimentos da graduação em um contexto próximo ao desenvolvimento profissional de software.
+
+A plataforma auxilia na gestão de aulas de inglês, centralizando horários, agendamentos, alunos, planos e informações financeiras, com integração ao Google Calendar.
+
+O desenvolvimento acadêmico e a evolução da plataforma envolveram práticas de Engenharia de Software e Quality Assurance (QA).
+
+- Levantamento e análise de requisitos.
+- Desenvolvimento de frontend e backend.
+- Modelagem e gerenciamento de banco de dados.
+- Integração com APIs externas.
+- Design de interfaces, usabilidade e acessibilidade.
+- Planejamento e execução de testes manuais e automatizados.
+- Gestão de defeitos e testes de regressão.
+- Testes de desempenho, concorrência e integridade de dados.
+- Documentação técnica e rastreabilidade de requisitos.
+- Homologação e controle de qualidade para liberação de versões.
+
+A autoria da base acadêmica é coletiva. As contribuições individuais posteriores registradas nesta versão incluem a evolução da integração bidirecional com o Google Calendar, melhorias de usabilidade na agenda e na Área do aluno e a consolidação dos testes, da rastreabilidade e da homologação. [Créditos](#créditos) · [Relatório de QA](qa/executions/ENCERRAMENTO-GCAL-ALUNO.md)
+
+A release 0016 foi validada em ambiente local. A publicação em produção depende de autorização.
 
 ## Funcionalidades
 
@@ -13,35 +34,36 @@ Plataforma para a jornada do primeiro contato às aulas regulares: interesse pú
 | Consulta de planos e manifestação de interesse | Gestão de leads em funil Kanban |
 | Cadastro, login e recuperação de conta | Gestão de horários e reservas |
 | Agendamento, cancelamento e remarcação | Integração com Google Calendar |
-| Consulta de aulas e mensalidades | Gestão de planos, cobranças e baixas |
+| Área do aluno com visão geral, aulas, histórico, financeiro, plano, perfil e segurança | Gestão de planos, cobranças e baixas |
 
 ## Arquitetura
 
 ```mermaid
 flowchart LR
     A[React / Vite] -->|HTTP REST| B[Express / TypeScript]
-    B -->|Drizzle ORM| C[(PostgreSQL)]
-    B --> D[Google Calendar API]
+    B -->|SQL parametrizado e schema Drizzle| C[(PostgreSQL)]
+    B <-->|OAuth, consulta e worker| D[Google Calendar API]
     B --> E[Resend]
     B --> F[Cloudflare Turnstile]
 ```
 
-A API concentra as regras de negócio e o controle de acesso. O PostgreSQL mantém os dados persistentes; as integrações externas dependem de configuração e autorização próprias.
+A SPA usa React Router para separar as entradas públicas, do aluno e da administração. A API Express controla sessões por cookie, valida permissões por perfil e aplica as regras de negócio. PostgreSQL persiste os dados e a fila de sincronização. O worker roda no backend e reconcilia horários, reservas e disponibilidades importadas.
 
 ## Status de validação
 
 | Componente | Situação |
 | --- | --- |
 | Frontend, API, banco e login administrativo | Inicialização local validada |
-| Google Calendar | Implementado; autorização e teste ponta a ponta locais pendentes de confirmação |
-| Resend | Implementado; entrega real local pendente de confirmação |
+| Google Calendar | Integração bidirecional e integridade aprovadas na homologação local da 0016. |
+| Área do aluno | Aceite visual e validação humana de acessibilidade registrados para a release 0016. |
+| Resend | Adaptador implementado. Entrega real local pendente de confirmação. |
 | Turnstile | Chaves de teste para desenvolvimento |
 | WhatsApp | Desativado; provedor não implementado |
 | Produção | Hospedagem e homologação pendentes |
 
 ## Quality Assurance
 
-A documentação original registra 181 testes aprovados em 30/11/2026: 174 de backend, 6 unitários de frontend e 1 de navegador, além dos dois builds. Esses números são históricos, não uma nova execução nesta instalação. Consulte a seção de testes para reproduzir a suíte em ambiente isolado.
+A release 0016 registrou 236/236 verificações automatizadas, 12/12 cenários de homologação funcional, 19/19 itens de aceite visual, 12/12 itens de UX-03 e 20/20 itens de acessibilidade humana. A suíte de integração usa PostgreSQL isolado e Google simulado. [Encerramento de QA](qa/executions/ENCERRAMENTO-GCAL-ALUNO.md) · [Design System](docs/DESIGN-SYSTEM.md)
 
 ## Tecnologias e requisitos
 
@@ -154,8 +176,9 @@ Nesta opção, `DATABASE_URL` aponta para `127.0.0.1:5434`, conforme `.env.examp
 | `/planos` — catálogo e interesse sem cadastro | `/admin/agenda` — horários e integração Google |
 | `/cadastro` e `/login` — conta de aluno | `/admin/leads` — Funil Kanban |
 | `/agendar` — consulta; reserva exige login | `/admin/planos` — catálogo e condições |
-| `/minhas-aulas` — aulas e próprias mensalidades | `/admin/financeiro` — vencimentos, cobrança e baixa |
-| `/minha-conta` — contato, senha e próprio plano | Rotas e operações exigem role `ADMIN` no servidor |
+| `/minha-conta` — visão geral da área do aluno e `/minhas-aulas` — próximas aulas | `/admin/financeiro` — vencimentos, cobrança e baixa |
+| `/minha-conta/historico`, `/minha-conta/financeiro` e `/minha-conta/plano` | Rotas e operações administrativas exigem role `ADMIN` no servidor |
+| `/minha-conta/perfil` e `/minha-conta/seguranca` — dados de contato e senha | `/minha-conta` — formulários de contato e segurança para ADMIN |
 
 Um novo checkout não contém alunos, reservas, conexões Google ou credenciais de outras máquinas. As migrations criam as etapas do funil e quatro modalidades iniciais, com preços ainda não definidos. O ADMIN é criado com os valores locais acima.
 
@@ -191,7 +214,7 @@ docker compose exec backend npm run db:seed:admin
 
 O seed de inicialização automática do container preserva as credenciais de um ADMIN existente. Mudar o e-mail do seed para o de um aluno não concede privilégios.
 
-As migrations `0000` a `0012` são incrementais: autenticação/agenda, leads, tipos de aula, notificações, recuperação de senha, slots genéricos, correções do funil, Google Calendar, catálogo/histórico de etapas, automações, planos e financeiro. Nunca reescreva migrations já aplicadas. Para atualizar uma máquina que já usa o projeto:
+As migrations `0000` a `0016` são incrementais. A `0013` vincula a fila do Google Calendar aos horários. A `0014` registra as disponibilidades importadas, a `0015` define a identidade composta dos eventos e a `0016` preserva o histórico de cancelamentos do aluno. Antes de atualizar um ambiente existente, siga o [procedimento de backup, verificação e aplicação](qa/executions/BACKUP-POSTGRESQL.md). Preserve as migrations já aplicadas.
 
 ```sh
 npm ci
@@ -212,8 +235,8 @@ O banco de desenvolvimento usa volume persistente. Não apague esse volume para 
 ## Fluxos para conhecer e validar
 
 - **Interesse público:** formulário na página inicial ou botão Tenho interesse em `/planos`. Plano opcional; entra como Novo lead sem criar conta, matrícula ou aula. Reenvios não duplicam o contato nem substituem um plano já registrado; um cadastro posterior associa a conta ao mesmo lead.
-- **Agenda:** abas Todos/Livres/Reservados, contadores, rótulos/legenda, navegação mensal e estados vazios. Datas de negócio usam America/Sao_Paulo; agenda pública não revela dados de alunos.
-- **Aluno:** reserva autenticada, cancelamento e remarcação conforme prazo; início como experimental e acesso às regulares após matrícula. ADMIN também pode atribuir uma aula regular a um aluno matriculado.
+- **Agenda:** `/agendar` abre em calendário mensal, com visualização em lista, horários por data e conferência antes da confirmação. A mesma rota usa o ambiente do aluno após login e o seletor também funciona na remarcação. O painel ADMIN lista próximos horários, livres, agendados, concluídos, bloqueados e histórico. Datas de negócio usam America/Sao_Paulo. A agenda pública omite dados de alunos.
+- **Aluno:** a visão geral usa o primeiro nome, a próxima aula, os totais de reservas futuras e aulas concluídas, o plano vinculado e o estado financeiro fornecido pela API. O aluno consulta suas próximas aulas e seu histórico e pode cancelar ou remarcar conforme a antecedência. ADMIN pode atribuir aula regular a um aluno matriculado.
 - **Funil:** oito etapas, arrastar ou selecionar+Mover, filtros, contato e histórico. Transições são validadas no backend; correções exigem motivo. O aluno não vê o histórico comercial.
 - **Planos:** interesse comercial é separado do vínculo efetivo ao aluno matriculado. A avulsa não tem contrato/cota semanal; planos por período têm 3, 6 ou 12 meses. Preços são opcionais: valor por aula na avulsa e mensalidade nos planos por período. O vínculo conserva as condições registradas, mesmo após editar o catálogo. A #031 não adiciona cotas de reserva.
 - **Financeiro:** ADMIN registra cada vencimento/valor e dá baixa manual após conferir o pagamento. O aluno consulta apenas suas mensalidades. Rotina começa desativada: informe PIX e intervalo de 1 a 30 dias antes de ativar. Lembrete 7 dias antes, mensagem no vencimento e até três tentativas espaçadas após atraso, auditadas inclusive quando falham/não são enviadas. Após três tentativas sem baixa, novas reservas são bloqueadas no servidor; pagamento libera quando não houver outra mensalidade bloqueada. Aulas confirmadas, cancelamentos e remarcações são preservados. A rotina verifica datas a cada minuto; ativá-la define o calendário financeiro mesmo com envio indisponível.
@@ -237,7 +260,37 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 
 Cada instalação precisa de configuração e autorização próprias. Nunca copie tokens nem reutilize o banco de outra pessoa; não altere a chave de criptografia enquanto houver tokens que dependam dela. Tokens permanecem criptografados no servidor e não entram no frontend.
 
-Reservas confirmadas geram eventos privados; cancelamentos e remarcações são sincronizados por uma fila persistente e idempotente. Falhas não desfazem operações internas; o trabalhador tenta novamente a cada 30 segundos. Desconectar remove as credenciais locais e tenta revogar o acesso. Importação de horários criados no Google e detecção de conflitos com compromissos particulares estão no roadmap.
+Eventos criados pela plataforma são privados, com início e fim em `America/Sao_Paulo`. Horários disponíveis são marcados como livres. Reservas experimentais ou regulares, bloqueios e aulas concluídas atualizam o mesmo evento e aparecem como ocupados. O cancelamento pelo aluno libera o horário internamente conforme a antecedência de 24 horas. O cancelamento administrativo mantém o bloqueio e o motivo no histórico interno. A remarcação preserva a reserva e atualiza os dois horários.
+
+A agenda consulta compromissos ocupados no calendário principal da conta e no calendário selecionado. A busca percorre todas as páginas, expande recorrências e considera eventos de dia inteiro no fuso do calendário. Eventos livres, cancelados e próprios da plataforma ficam fora dessa verificação. Compromissos externos ficam no Google e seus detalhes nunca aparecem nas respostas da plataforma. O painel administrativo mostra o conflito, inclusive quando ele surge depois da confirmação da aula. A próxima consulta volta a oferecer um horário internamente disponível quando o conflito desaparece.
+
+O backend rejeita sobreposições internas no intervalo inteiro e aceita horários consecutivos. Com a integração ativa, uma falha na consulta resulta em HTTP 503 para a lista pública, novas reservas, remarcações e aulas atribuídas diretamente pela administração. É possível preparar horários no painel e cancelar aulas durante a falha. A agenda funciona de forma independente com a integração desativada ou desconectada.
+
+As mudanças locais e as revisões da fila são gravadas em uma transação. O worker verifica a fila a cada 30 segundos, usa backoff de até 10 minutos e mantém os IDs estáveis ao retomar envios interrompidos. Na inicialização e na reconexão, ele reconcilia os horários futuros. Desconectar remove as credenciais locais e tenta revogar o acesso. Ao trocar o calendário selecionado, os eventos anteriores permanecem no calendário original. Só o principal e o selecionado participam da verificação, mesmo se existirem eventos próprios em outros calendários. As permissões OAuth existentes cobrem a listagem de eventos. [Referência do Google para Events: list](https://developers.google.com/workspace/calendar/api/v3/reference/events/list)
+
+Uma edição externa pode ocorrer entre a verificação e a confirmação local. A agenda detecta o novo conflito na próxima consulta e preserva a reserva confirmada para decisão do professor. Uma remoção manual de evento próprio já sincronizado permanece visível como falha se uma atualização posterior precisar enviá-lo. A migration relata sobreposições preexistentes e preserva os registros para revisão.
+
+#### Agenda e disponibilidades importadas
+
+A agenda ADMIN abre em **Próximos horários**, em ordem crescente no mês selecionado. As outras abas trazem horários livres, aulas agendadas, concluídas, bloqueios e histórico. Disponibilidades expiradas e aulas pendentes de conclusão recebem rótulos próprios. A apresentação segue o fuso de São Paulo e mantém os estados persistidos.
+
+No calendário selecionado, crie um evento chamado **Learn to Learn — Horário disponível** e marque como **Livre**. O evento precisa ser futuro, avulso, organizado nesse calendário e criado pela conta conectada. A duração deve estar entre 30 e 60 minutos inteiros. A importação verifica sobreposições internas e compromissos ocupados no principal e no selecionado. Eventos particulares, convites externos, séries recorrentes e eventos de dia inteiro ficam fora.
+
+O vínculo local mantém o ID original. Após verificar propriedade, intervalo e versão, a fila acrescenta a marca privada ao evento existente. Até essa confirmação, o horário fica fora da oferta. Movimentos válidos de horários livres sem reserva são aplicados localmente. Remoções retiram a oferta e mantêm o registro. Mudanças em aulas reservadas ou horários bloqueados são sinalizadas para revisão. Nenhum compromisso é excluído pelo importador.
+
+O worker consulta a cada 60 segundos e a ação **Importar disponibilidades** permite atualização imediata. A leitura paginada busca os próximos 90 dias e confirma por ID alterações de eventos vinculados fora da janela. A janela móvel dispensa syncToken. Em condições normais, a oferta aparece em cerca de um minuto, com até uma rodada adicional da fila se houver trabalhos anteriores. Falhas de leitura preservam o último estado conhecido. A confirmação de uma reserva em horário importado verifica novamente o evento. [Listagem de eventos](https://developers.google.com/workspace/calendar/api/v3/reference/events/list) · [Sincronização incremental](https://developers.google.com/workspace/calendar/api/guides/sync)
+
+A importação requer a migration `0014_google_calendar_imports.sql`. Siga o [procedimento de backup e aplicação](qa/executions/BACKUP-POSTGRESQL.md) antes de atualizar um banco existente.
+
+Os resultados históricos da evolução e da rodada manual com Google real estão registrados separadamente. [Execução da evolução](qa/executions/EVOL-GCAL-001.md) · [Homologação manual da integração](qa/executions/HOM-GCAL-0014.md)
+
+A revisão posterior retirou as consultas remotas da transação de reserva e da leitura de agenda. Leituras simultâneas do mesmo intervalo compartilham a consulta enquanto ela está em andamento. Reservas consultam o Google separadamente e confirmam o intervalo, o vínculo e o calendário antes de gravar. [Revisão de desempenho e segurança](qa/executions/REV-GCAL-002.md)
+
+Consulte a [matriz de QA](qa/MATRIZ-DE-RASTREABILIDADE.md), os [resultados de execução](qa/executions/EXEC-GCAL-001.md) e o [roteiro de homologação com Google real](qa/test-cases/CT-GOOGLE-CALENDAR.md#homologação-manual).
+
+A migration 0015 amplia os IDs de evento para 1024 caracteres e identifica cada vínculo pelo par calendário/evento. Para atualizar um ambiente com dados existentes, siga o [procedimento de atualização e recuperação](qa/executions/ENCERRAMENTO-GCAL-ALUNO.md#atualização-e-rollback-da-0015).
+
+A rodada manual subsequente registrou criação, importação, edição e remoção de disponibilidades, reservas e recuperação de conflitos com Google real em desenvolvimento. [Revisão técnica e de QA](qa/executions/REV-GCAL-001.md) · [Homologação manual e regressão](qa/executions/HOM-GCAL-0014.md)
 
 ### E-mail e automações (#030/#029/#032)
 
@@ -260,6 +313,8 @@ docker compose -p learn-to-learn-qa --profile test up --build --abort-on-contain
 ```
 
 O comando sobe apenas `backend-test` e `postgres-test`; usa conexão, segredo e provedores de teste próprios. PostgreSQL utiliza `tmpfs`, sem banco de desenvolvimento nem dados persistentes. Não reutilize o mesmo nome de projeto Compose de uma demonstração que você queira preservar. Migrations são aplicadas antes da suíte, e chamadas externas são simuladas.
+
+O perfil de desempenho usa outro projeto Compose, o mesmo PostgreSQL isolado e o adaptador Google simulado. [Comando e protocolo do ensaio](qa/test-cases/PERF-GCAL-001.md)
 
 Os testes de frontend não precisam de banco:
 
@@ -285,6 +340,8 @@ CHROME_PATH=/caminho/para/chrome npm run test:browser
 
 Sem Chrome encontrado, o teste de navegador é **pulado**; isso não equivale a uma validação aprovada de UI. Os testes de navegador não substituem QA em navegadores/dispositivos reais, teclado, leitor de tela e contraste.
 
+As famílias Inter e Playfair Display são entregues como WOFF2 locais, com licenças OFL incluídas no build. O modo `QA_PRODUCTION_FONTS=1` da suíte de navegador verifica os glifos renderizados no build após `npm run build`. A agenda administrativa abre em Calendário, com Lista e filtros mensais disponíveis. [Design System](docs/DESIGN-SYSTEM.md) · [Validação e roteiro](qa/executions/EXEC-AGENDA-002.md)
+
 Builds, sem modificar banco:
 
 ```sh
@@ -293,7 +350,7 @@ npm run build
 git diff --check
 ```
 
-Última validação histórica registrada no projeto original em **30/11/2026**: **174 testes backend + 6 unitários frontend + 1 teste de navegador = 181 aprovados**, além dos dois builds. Integrações externas foram simuladas na suíte; o fluxo real de reserva gerando evento no Google consta como validado separadamente na documentação original. A autorização e a sincronização nesta instalação local ainda precisam ser confirmadas. Envio institucional real e homologação do ambiente publicado permanecem pendentes.
+O envio institucional real e a homologação do ambiente publicado permanecem pendentes. [Homologação local](qa/executions/HOM-GCAL-0014.md)
 
 ## Solução de problemas
 
@@ -308,17 +365,18 @@ git diff --check
 ```text
 src/                     Frontend: páginas, componentes, serviços e utilitários
 backend/src/             API: auth, agenda/reservas, leads, planos, billing e googleCalendar
-backend/migrations/      Migrations SQL incrementais 0000–0012
+backend/migrations/      Migrations SQL incrementais 0000–0014
 backend/tests/           Integração e regressão com Vitest/Supertest
 tests/                   Teste de navegador com Chrome isolado
 docs/                    Evidências e decisões de ciclos anteriores
-openapi.yaml             Contratos documentados de reservas do aluno (documentação parcial da API)
+qa/                      Casos, rastreabilidade, relatórios e evidências sanitizadas
+openapi.yaml             Contratos de agenda, reservas e Google Calendar (documentação parcial da API)
 .env.example             Modelo público do ambiente local; nunca contém segredos reais
 ```
 
 Documentos históricos: [privacidade](docs/cycle-4-privacy-audit.md), [leads e analytics](docs/cycle-2-leads-analytics.md), [recuperação de conta](docs/cycle-5-account-recovery.md). Este README descreve o setup atual; referências de arquitetura de ciclos antigos podem refletir versões anteriores.
 
-Pendências de produto/homologação: definição de preços/cargas com o professor, aprovação de modelos de mensagem e remetente institucional (#030), PIX/intervalo de cobrança e aceite do QA. Não há hospedagem, envio real de e-mail, importação Google→plataforma, conflito com agenda particular ou conciliação bancária automática anunciados como concluídos.
+Pendências de produto e homologação incluem definição de preços e cargas com o professor, aprovação de modelos de mensagem e remetente institucional (#030), PIX e intervalo de cobrança, hospedagem e aceite final do QA.
 
 ## Créditos
 

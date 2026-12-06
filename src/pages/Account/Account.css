@@ -1,7 +1,6 @@
 .account-page {
   min-height: 72vh;
-  overflow-x: clip;
-  padding-block: clamp(var(--space-12), 6vw, var(--space-20)) var(--space-20);
+  padding-block: clamp(var(--space-6), 4vw, var(--space-12)) var(--space-12);
 }
 
 .account-heading,
@@ -16,8 +15,8 @@
   margin-top: var(--space-4);
   color: var(--color-primary);
   font-family: var(--font-editorial);
-  font-size: clamp(2.65rem, 5vw, 3.75rem);
-  font-weight: 400;
+  font-size: clamp(1.95rem, 4vw, 2.85rem);
+  font-weight: var(--heading-weight, var(--weight-title));
   letter-spacing: -.015em;
   line-height: 1.04;
 }
@@ -64,7 +63,7 @@
   color: var(--color-primary);
   font-family: var(--font-editorial);
   font-size: clamp(1.55rem, 2.4vw, 1.8rem);
-  font-weight: 400;
+  font-weight: var(--heading-weight, var(--weight-title));
   line-height: 1.15;
 }
 
@@ -110,7 +109,7 @@
 
 @media (max-width: 480px) {
   .account-page {
-    padding-block: var(--space-10) var(--space-16);
+    padding-block: var(--space-6) var(--space-12);
   }
 
   .account-heading,
@@ -119,7 +118,7 @@
   }
 
   .account-heading h1 {
-    font-size: clamp(2.35rem, 12vw, 2.8rem);
+    font-size: clamp(1.95rem, 7vw, 2.4rem);
     line-height: 1.06;
   }
 

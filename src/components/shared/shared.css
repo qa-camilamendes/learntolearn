@@ -6,6 +6,10 @@
   padding-block: var(--space-20);
 }
 
+.page-hero__copy {
+  min-width: 0;
+}
+
 .page-hero--center .page-hero__copy {
   text-align: center;
 }
@@ -22,6 +26,7 @@
 .page-hero__title {
   max-width: 896px;
   margin-top: var(--space-6);
+  overflow-wrap: anywhere;
 }
 
 .page-hero__description {
@@ -78,7 +83,7 @@
   color: var(--color-primary);
   font-family: var(--font-editorial);
   font-size: 2rem;
-  font-weight: 400;
+  font-weight: var(--weight-subtitle);
 }
 
 .method-card__text {
@@ -147,7 +152,7 @@
   color: var(--color-primary);
   font-family: var(--font-editorial);
   font-size: 1.5rem;
-  font-weight: 400;
+  font-weight: var(--weight-subtitle);
 }
 
 .content-card__arrow {
@@ -206,7 +211,7 @@
   margin: var(--space-5) auto 0;
   font-family: var(--font-editorial);
   font-size: clamp(2.5rem, 5vw, 3.25rem);
-  font-weight: 400;
+  font-weight: var(--weight-title);
   line-height: 1;
 }
 
@@ -237,7 +242,7 @@
   color: var(--color-primary);
   font-family: var(--font-editorial);
   font-size: clamp(2.4rem, 6vw, 3.5rem);
-  font-weight: 400;
+  font-weight: var(--heading-weight, var(--weight-title));
   line-height: 1;
 }
 

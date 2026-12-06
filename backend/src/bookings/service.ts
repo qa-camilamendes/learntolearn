@@ -5,7 +5,8 @@ import { AppError } from '../http/errors.js'
 import { ensureLeadForUser } from '../leads/service.js'
 import { recordAnalyticsEvent } from '../analytics/service.js'
 import { notificationService } from '../notifications/service.js'
-import { queueCalendarBooking, syncCalendar } from '../googleCalendar/service.js'
+import { prepareCalendarCheck, queueCalendarSlot, syncCalendar } from '../googleCalendar/service.js'
+import { assertNoInternalOverlap, lockSchedule, type ScheduleInterval } from '../schedule/intervals.js'
 
 type LessonType = 'TRIAL' | 'REGULAR'
 const TRIAL_COMPLETED_MESSAGE = 'Sua aula experimental já foi concluída. Aguarde a liberação das aulas regulares pela administração.'
@@ -14,6 +15,7 @@ async function transaction<T>(operation: (client: PoolClient) => Promise<T>) {
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
+    await lockSchedule(client)
     const result = await operation(client)
     await client.query('COMMIT')
     return result
@@ -25,14 +27,30 @@ async function transaction<T>(operation: (client: PoolClient) => Promise<T>) {
   }
 }
 
+async function prepareSlot(slotId: number) {
+  const result = await pool.query<ScheduleInterval & { available: boolean }>(
+    `SELECT starts_at,duration_minutes,
+      status='AVAILABLE' AND type IS NULL AND starts_at>now()
+      AND NOT EXISTS (SELECT 1 FROM lesson_bookings WHERE slot_id=$1) AS available
+     FROM lesson_slots WHERE id=$1`, [slotId])
+  const slot = result.rows[0]
+  if (!slot) throw new AppError(404, 'SLOT_NOT_FOUND', 'Horário não encontrado.')
+  if (!slot.available) throw new AppError(409, 'SLOT_UNAVAILABLE', 'Este horário não está mais disponível.')
+  return prepareCalendarCheck(slot, slotId)
+}
+
 export async function createBooking(studentId: number, slotId: number, sessionId?: string) {
+  if (await isBillingBlocked(studentId)) throw new AppError(409, 'PAYMENT_REQUIRED', BILLING_BLOCK_MESSAGE)
+  const confirmCalendar = await prepareSlot(slotId)
   const result = await transaction(async (client) => {
+    await client.query('SELECT id FROM users WHERE id=$1 FOR KEY SHARE', [studentId])
     await assertCanBook(client,studentId)
-    const slotResult = await client.query<{ id: number }>(
+    const slotResult = await client.query<ScheduleInterval>(
       `UPDATE lesson_slots
        SET status = 'BOOKED', updated_at = now()
        WHERE id = $1 AND status = 'AVAILABLE' AND type IS NULL AND starts_at > now()
-       RETURNING id`,
+         AND NOT EXISTS (SELECT 1 FROM lesson_bookings WHERE slot_id=$1)
+       RETURNING starts_at, duration_minutes`,
       [slotId],
     )
 
@@ -73,11 +91,14 @@ export async function createBooking(studentId: number, slotId: number, sessionId
       eventName: 'booking_completed', userId: studentId, leadId, sessionId,
       metadata: { bookingId: booking.rows[0]!.id, slotId },
     })
-    await queueCalendarBooking(client, booking.rows[0]!.id)
+    const interval = slotResult.rows[0]!
+    await assertNoInternalOverlap(client, interval, 'SLOT_UNAVAILABLE', slotId)
+    await confirmCalendar(client, interval)
+    await queueCalendarSlot(client, slotId)
     return { bookingId: booking.rows[0]!.id, slotId, type: booking.rows[0]!.type }
   })
   await notificationService.sendBookingConfirmation(result.bookingId)
-  await syncCalendar(result.bookingId)
+  await syncCalendar(slotId)
   return result
 }
 
@@ -86,7 +107,7 @@ export function isAtLeast24HoursAway(startsAt: Date, now = new Date()) {
 }
 
 export async function cancelBooking(studentId: number, bookingId: number, now = new Date()) {
-  await transaction(async (client) => {
+  const slotId = await transaction(async (client) => {
     const result = await client.query<{
       id: number
       student_id: number
@@ -110,18 +131,31 @@ export async function cancelBooking(studentId: number, bookingId: number, now = 
       throw new AppError(409, 'CANCELLATION_WINDOW_CLOSED', 'Cancelamentos são permitidos até 24 horas antes da aula.')
     }
 
-    await queueCalendarBooking(client, bookingId, true)
+    await client.query(
+      `INSERT INTO student_booking_cancellations
+         (booking_id, slot_id, student_id, cancelled_by, type, starts_at, duration_minutes, booked_at)
+       SELECT b.id, b.slot_id, b.student_id, $2, b.type, s.starts_at, s.duration_minutes, b.created_at
+       FROM lesson_bookings b JOIN lesson_slots s ON s.id = b.slot_id WHERE b.id = $1`,
+      [bookingId, studentId],
+    )
     await client.query('DELETE FROM lesson_bookings WHERE id = $1', [bookingId])
     await client.query(
       `UPDATE lesson_slots SET status = 'AVAILABLE', updated_at = now()
        WHERE id = $1 AND status = 'BOOKED'`,
       [booking.slot_id],
     )
+    await queueCalendarSlot(client, booking.slot_id)
+    return booking.slot_id
   })
-  await syncCalendar(bookingId)
+  void syncCalendar(slotId)
 }
 
 export async function rescheduleBooking(studentId: number, bookingId: number, newSlotId: number, now = new Date()) {
+  const previous = (await pool.query<{ student_id: number; slot_id: number; status: string; starts_at: Date }>(
+    `SELECT b.student_id,b.slot_id,s.status,s.starts_at FROM lesson_bookings b JOIN lesson_slots s ON s.id=b.slot_id WHERE b.id=$1`,
+    [bookingId])).rows[0]
+  validateReschedule(previous, studentId, newSlotId, now)
+  const confirmCalendar = await prepareSlot(newSlotId)
   const result = await transaction(async (client) => {
     const result = await client.query<{
       id: number
@@ -139,19 +173,17 @@ export async function rescheduleBooking(studentId: number, bookingId: number, ne
       [bookingId],
     )
     const booking = result.rows[0]
-    if (!booking) throw new AppError(404, 'BOOKING_NOT_FOUND', 'Reserva não encontrada.')
-    if (booking.student_id !== studentId) throw new AppError(403, 'FORBIDDEN', 'Esta reserva pertence a outro aluno.')
-    if (booking.status !== 'BOOKED') throw new AppError(409, 'BOOKING_NOT_ACTIVE', 'Esta reserva não pode mais ser remarcada.')
-    if (!isAtLeast24HoursAway(booking.starts_at, now)) {
-      throw new AppError(409, 'RESCHEDULE_WINDOW_CLOSED', 'Remarcações são permitidas até 24 horas antes da aula.')
+    validateReschedule(booking, studentId, newSlotId, now)
+    if (booking.slot_id !== previous.slot_id || booking.starts_at.getTime() !== previous.starts_at.getTime()) {
+      throw new AppError(409, 'BOOKING_CHANGED', 'A reserva mudou durante a verificação. Atualize a agenda e tente novamente.')
     }
-    if (booking.slot_id === newSlotId) throw new AppError(422, 'SAME_SLOT', 'Escolha um horário diferente do atual.')
 
-    const newSlot = await client.query<{ id: number }>(
+    const newSlot = await client.query<ScheduleInterval>(
       `UPDATE lesson_slots
        SET status = 'BOOKED', updated_at = now()
        WHERE id = $1 AND status = 'AVAILABLE' AND type IS NULL AND starts_at > now()
-       RETURNING id`,
+         AND NOT EXISTS (SELECT 1 FROM lesson_bookings WHERE slot_id=$1)
+       RETURNING starts_at, duration_minutes`,
       [newSlotId],
     )
     if (!newSlot.rowCount) {
@@ -160,17 +192,33 @@ export async function rescheduleBooking(studentId: number, bookingId: number, ne
       throw new AppError(409, 'SLOT_UNAVAILABLE', 'O novo horário não está mais disponível.')
     }
 
+    const interval = newSlot.rows[0]!
+    await assertNoInternalOverlap(client, interval, 'SLOT_UNAVAILABLE', newSlotId)
+    await confirmCalendar(client, interval)
     await client.query('UPDATE lesson_bookings SET slot_id = $1, updated_at = now() WHERE id = $2', [newSlotId, bookingId])
     await client.query(
       `UPDATE lesson_slots SET status = 'AVAILABLE', updated_at = now()
        WHERE id = $1 AND status = 'BOOKED'`,
       [booking.slot_id],
     )
-    await queueCalendarBooking(client, bookingId)
-    return { bookingId, slotId: newSlotId, type: booking.type }
+    await queueCalendarSlot(client, booking.slot_id)
+    await queueCalendarSlot(client, newSlotId)
+    return { originalSlotId: booking.slot_id, booking: { bookingId, slotId: newSlotId, type: booking.type } }
   })
-  await syncCalendar(bookingId)
-  return result
+  await syncCalendar(result.originalSlotId)
+  await syncCalendar(newSlotId)
+  return result.booking
+}
+
+type RescheduleSource = { student_id: number; slot_id: number; status: string; starts_at: Date }
+function validateReschedule(booking: RescheduleSource | undefined, studentId: number, newSlotId: number, now: Date): asserts booking is RescheduleSource {
+  if (!booking) throw new AppError(404, 'BOOKING_NOT_FOUND', 'Reserva não encontrada.')
+  if (booking.student_id !== studentId) throw new AppError(403, 'FORBIDDEN', 'Esta reserva pertence a outro aluno.')
+  if (booking.status !== 'BOOKED') throw new AppError(409, 'BOOKING_NOT_ACTIVE', 'Esta reserva não pode mais ser remarcada.')
+  if (!isAtLeast24HoursAway(booking.starts_at, now)) {
+    throw new AppError(409, 'RESCHEDULE_WINDOW_CLOSED', 'Remarcações são permitidas até 24 horas antes da aula.')
+  }
+  if (booking.slot_id === newSlotId) throw new AppError(422, 'SAME_SLOT', 'Escolha um horário diferente do atual.')
 }
 
 export async function getBookingEligibility(studentId: number) {

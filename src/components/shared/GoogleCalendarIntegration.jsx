@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import Button from '../ui/Button'
 import ConfirmDialog from '../ui/ConfirmDialog'
-import { connectGoogleCalendar, disconnectGoogleCalendar, getCalendarStatus, getGoogleCalendars, retryGoogleCalendar, selectGoogleCalendar } from '../../services/googleCalendarService'
+import { connectGoogleCalendar, disconnectGoogleCalendar, getCalendarStatus, getGoogleCalendars, importGoogleAvailability, retryGoogleCalendar, selectGoogleCalendar } from '../../services/googleCalendarService'
 import './GoogleCalendarIntegration.css'
 
 const statusLabels = { CONNECTED: 'Conectado', DISCONNECTED: 'Desconectado', ERROR: 'Erro' }
 
-export default function GoogleCalendarIntegration({ refreshKey }) {
+export default function GoogleCalendarIntegration({ refreshKey, onScheduleChange, onStatusChange }) {
   const [state, setState] = useState(null)
   const [calendars, setCalendars] = useState([])
   const [selected, setSelected] = useState('primary')
@@ -29,6 +29,7 @@ export default function GoogleCalendarIntegration({ refreshKey }) {
   }, [])
 
   useEffect(() => { void load() }, [load, refreshKey])
+  useEffect(() => { onStatusChange?.(state) }, [onStatusChange, state])
   useEffect(() => {
     const timer = setInterval(() => {
       void getCalendarStatus().then(setState).catch(() => setState((current) => ({ ...current, status: 'ERROR' })))
@@ -42,6 +43,7 @@ export default function GoogleCalendarIntegration({ refreshKey }) {
     try {
       if (operation) await operation()
       await load()
+      void onScheduleChange?.()
       if (message) setFeedback({ message })
     } catch (error) { setFeedback({ error: true, message: error.message }) }
     finally { setBusy(false) }
@@ -55,10 +57,18 @@ export default function GoogleCalendarIntegration({ refreshKey }) {
     })
   }
 
+  async function pullAvailability() {
+    await run(async () => {
+      const { created, updated } = await importGoogleAvailability()
+      setFeedback({ message: `Horários importados: ${created}. Horários atualizados: ${updated}.` })
+    })
+  }
+
   return (
     <aside className="admin-create calendar-integration" aria-labelledby="calendar-integration-title" aria-busy={busy}>
       <h2 id="calendar-integration-title">Google Calendar</h2>
-      <p>Sincronize as aulas com o calendário do professor.</p>
+      <p>Sincronize horários, bloqueios e aulas com o calendário do professor.</p>
+      {state?.accountEmail && <p>Para importar, crie um evento livre chamado “Learn to Learn — Horário disponível” no calendário selecionado.</p>}
       <p className={`calendar-integration__status calendar-integration__status--${(state?.status || 'DISCONNECTED').toLowerCase()}`} role="status">{state ? statusLabels[state.status] || 'Desconectado' : 'Carregando integração...'}</p>
       {state?.configured === false && <p>Configuração do Google Cloud pendente no servidor.</p>}
       {state?.accountEmail && <p className="calendar-integration__account">{state.accountEmail}</p>}
@@ -68,12 +78,12 @@ export default function GoogleCalendarIntegration({ refreshKey }) {
       {state?.configured && state.accountEmail && (
         <form onSubmit={(event) => { event.preventDefault(); void run(() => selectGoogleCalendar(selected), 'Calendário atualizado.') }}>
           <div className="form-field">
-            <label htmlFor="google-calendar-selection">Calendário para novas reservas</label>
+            <label htmlFor="google-calendar-selection">Calendário para novos horários</label>
             <select disabled={busy || !calendars.length} id="google-calendar-selection" onChange={(event) => setSelected(event.target.value)} value={selected}>
               {!calendars.length && <option value={selected}>Carregando calendários...</option>}
               {calendars.map((calendar) => <option key={calendar.id} value={calendar.id}>{calendar.summary}{calendar.primary ? ' (principal)' : ''}</option>)}
             </select>
-            <small>Aulas já sincronizadas permanecem no calendário original. Eventos são privados e não incluem contatos ou observações dos alunos.</small>
+            <small>Eventos existentes permanecem no calendário original. A verificação usa o calendário selecionado e o principal.</small>
           </div>
           <Button disabled={busy || !calendars.length || selected === state.calendarId} type="submit">Salvar calendário</Button>
         </form>
@@ -81,6 +91,7 @@ export default function GoogleCalendarIntegration({ refreshKey }) {
       <div className="calendar-integration__actions">
         {state?.configured && (state.status !== 'CONNECTED') && <Button disabled={busy} onClick={() => void run(async () => { const result = await connectGoogleCalendar(); window.location.assign(result.authorizationUrl) })}>Conectar Google Calendar</Button>}
         {state?.configured && state.accountEmail && <Button disabled={busy} onClick={() => void run(retryGoogleCalendar)} variant="outline">Sincronizar pendentes</Button>}
+        {state?.configured && state.accountEmail && <Button disabled={busy} onClick={() => void pullAvailability()} variant="outline">Importar disponibilidades</Button>}
         {state?.accountEmail && <Button disabled={busy} onClick={() => setConfirmDisconnect(true)} variant="outline">Desconectar</Button>}
         <Button disabled={busy} onClick={() => void run()} variant="outline">Atualizar integração</Button>
       </div>

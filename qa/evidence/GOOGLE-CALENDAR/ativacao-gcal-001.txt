@@ -1,0 +1,33 @@
+ATIVACAO-GCAL-001 — 04/12/2026
+Recortes sanitizados da partida controlada e das verificacoes de leitura.
+
+Backup SHA-256 confirmado: A359EF749BD0C2F548B3DF186A44217AABEB5B238D2FA084A12907082B0557AF
+PostgreSQL e migration: learn_to_learn|17.11|1
+startup_seed_matching_admin|1
+pending_lead_messages|0
+billing_enabled|f
+pending_billing_messages|0
+
+Primeira tentativa: parada pelo monitor. Fila permaneceu com dois eventos legados, sem revisoes novas.
+queue|LEGACY:BOOKED:ACTIVE:1:1:NONE|1
+queue|LEGACY:BOOKED:ACTIVE:2:2:NONE|1
+connection|CONNECTED|t|NONE
+
+Partida efetiva:
+HTTP health: 200, status=ok
+Queued=6 NewSynced=5 ExistingUpdated=0 Pending=1 Failures=0 Deletes=0 SuccessfulWrites=5
+Queued=6 NewSynced=5 ExistingUpdated=1 Pending=0 Failures=0 Deletes=0 SuccessfulWrites=6
+Observation duration: 37 s
+Preserved original calendar event identifiers: 2/2
+Calendar connection (status, credential presence, safe code): CONNECTED|t|NONE
+Running image verified: sha256:0fa394af40d449d108634334acf7be2f0da62e910f169e10df8f51b35961a943
+ADMIN already exists; startup seed left credentials unchanged.
+Learn to Learn API listening on port 3001
+Current-run warning/error matches: 0
+
+Verificacao por GET no Google Calendar:
+{"checked":7,"matching":7,"verifiedAvailable":5,"verifiedOccupied":2,"legacyIdentified":1,"propertyMismatch":0,"missing":0,"unavailable":0,"futureListed":6,"duplicateSlots":0,"incompleteListings":0}
+
+Frontend http=200 app=True
+Public homepage rendered
+Anonymous /admin/agenda redirected to the rendered administrator login

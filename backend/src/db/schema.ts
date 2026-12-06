@@ -1,4 +1,5 @@
-import { bigint, boolean, date, index, integer, jsonb, pgEnum, numeric, pgTable, primaryKey, serial, text, timestamp, unique, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
+import { sql } from 'drizzle-orm'
+import { bigint, boolean, check, date, index, integer, jsonb, pgEnum, numeric, pgTable, primaryKey, serial, text, timestamp, unique, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
 
 export const userRole = pgEnum('user_role', ['STUDENT', 'ADMIN'])
 
@@ -45,8 +46,10 @@ export const googleCalendarOauthStates = pgTable('google_calendar_oauth_states',
 }, (table) => [index('google_calendar_oauth_expiry_idx').on(table.expiresAt)])
 
 export const googleCalendarEvents = pgTable('google_calendar_events', {
-  bookingId: integer('booking_id').primaryKey(),
-  eventId: varchar('event_id', { length: 64 }).notNull().unique(),
+  bookingId: integer('booking_id'),
+  legacyBookingId: integer('legacy_booking_id'),
+  slotId: integer('slot_id').unique('google_calendar_events_slot_unique').references(() => lessonSlots.id, { onDelete: 'set null' }),
+  eventId: varchar('event_id', { length: 1024 }).notNull(),
   calendarId: text('calendar_id').notNull(),
   desiredStatus: varchar('desired_status', { length: 16 }).notNull(),
   payload: jsonb('payload').notNull(),
@@ -56,7 +59,7 @@ export const googleCalendarEvents = pgTable('google_calendar_events', {
   nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }).notNull().defaultNow(),
   lastErrorCode: varchar('last_error_code', { length: 64 }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-})
+}, (table) => [primaryKey({ columns: [table.calendarId, table.eventId] })])
 
 export const googleCalendarAudit = pgTable('google_calendar_audit', {
   id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
@@ -102,6 +105,29 @@ export const lessonBookings = pgTable('lesson_bookings', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [unique('lesson_bookings_slot_unique').on(table.slotId), index('lesson_bookings_student_id_idx').on(table.studentId)])
+
+export const studentBookingCancellations = pgTable('student_booking_cancellations', {
+  bookingId: integer('booking_id').primaryKey(),
+  slotId: integer('slot_id').notNull().references(() => lessonSlots.id, { onDelete: 'restrict' }),
+  studentId: integer('student_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
+  cancelledBy: integer('cancelled_by').notNull().references(() => users.id, { onDelete: 'restrict' }),
+  type: lessonType('type').notNull(),
+  startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+  durationMinutes: integer('duration_minutes').notNull(),
+  bookedAt: timestamp('booked_at', { withTimezone: true }).notNull(),
+  cancelledAt: timestamp('cancelled_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index('student_booking_cancellations_student_starts_idx').on(table.studentId, table.startsAt),
+  check('student_booking_cancellations_duration_minutes_check', sql`${table.durationMinutes} > 0`),
+  check('student_booking_cancellations_check', sql`${table.cancelledBy} = ${table.studentId}`),
+])
+
+export const googleCalendarImports = pgTable('google_calendar_imports', {
+  slotId: integer('slot_id').primaryKey().references(() => lessonSlots.id, { onDelete: 'restrict' }),
+  remoteUid: text('remote_uid').notNull(),
+  state: varchar('state', { length: 16 }).notNull(),
+  checkedAt: timestamp('checked_at', { withTimezone: true }).notNull().defaultNow(),
+})
 
 export const notificationDeliveries = pgTable('notification_deliveries', {
   id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),

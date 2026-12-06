@@ -1,0 +1,89 @@
+.student-area {
+  min-height: 100dvh;
+  background: var(--color-background);
+  overflow-wrap: anywhere;
+}
+
+.student-entry { padding-block: var(--space-8); }
+.student-top { border-bottom: 1px solid var(--color-border); background: var(--color-surface); }
+.student-top__inner, .student-frame { width: min(calc(100% - 32px), 1280px); margin-inline: auto; }
+.student-top__inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 72px; padding-block: var(--space-2); }
+.student-brand { display: inline-flex; min-height: 44px; align-items: center; gap: var(--space-2); color: var(--color-primary); font-size: .8125rem; font-weight: 650; }
+.student-brand img { flex: none; width: 104px; height: 44px; object-fit: contain; }
+.student-brand span { padding-left: var(--space-2); border-left: 1px solid var(--color-border); }
+.student-top__site { display: inline-flex; align-items: center; min-height: 44px; flex: none; color: var(--color-primary); font-size: .8rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.student-skip { position: absolute; z-index: 2; top: 12px; left: 12px; padding: 12px; color: var(--color-surface); background: var(--color-primary); border-radius: 8px; }
+.student-skip:not(:focus) { clip-path: inset(50%); }
+.student-area :focus-visible { outline: 2px solid #286344; outline-offset: 3px; }
+
+.student-frame { display: grid; gap: var(--space-5); align-items: start; padding-block: var(--space-4) var(--space-12); }
+.student-sidebar { min-width: 0; padding: var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-base); background: var(--color-surface); }
+.student-menu, .student-nav a, .student-signout { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 8px 12px; border-radius: 9px; color: var(--color-primary); font-size: .875rem; font-weight: var(--weight-control); text-align: left; }
+.student-menu, .student-signout { width: 100%; background: transparent; cursor: pointer; }
+.student-menu svg, .student-nav svg { flex: none; }
+.student-menu__label { margin-left: auto; font-size: .75rem; text-align: right; }
+.student-nav[data-open="false"] { display: none; }
+.student-nav ul { display: grid; gap: var(--space-1); padding-block: var(--space-1); }
+.student-menu:hover, .student-nav a:hover, .student-signout:hover { background: var(--color-muted); }
+.student-nav a[aria-current="page"] { color: var(--color-surface); background: var(--color-primary); }
+.student-signout { border-top: 1px solid var(--color-border); border-radius: 0 0 9px 9px; }
+.student-signout:disabled { cursor: wait; opacity: .75; }
+.student-nav .form-error { padding: 8px 12px; }
+
+.student-main { min-width: 0; }
+.student-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-5); }
+.student-heading h1 { color: var(--color-primary); font: var(--heading-weight, var(--weight-title)) clamp(1.95rem, 4vw, 2.85rem)/1.08 var(--font-editorial); }
+.student-heading h1:focus { outline: none; }
+.student-heading p { margin-top: var(--space-2); color: var(--color-supporting-text); line-height: 1.55; }
+.student-main .button { min-height: 44px; max-width: 100%; white-space: normal; }
+.student-overview { display: grid; gap: var(--space-3); }
+.student-card { min-width: 0; padding: clamp(16px, 2.5vw, 26px); border: 1px solid var(--color-border); border-radius: var(--radius-base); background: var(--color-surface); }
+.student-card p { line-height: 1.5; }
+.student-section-label { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); color: var(--color-primary); }
+.student-section-label h2 { font-size: .9375rem; font-weight: var(--heading-weight, var(--weight-title)); }
+.student-section-label svg { flex: none; }
+.student-next { background: var(--color-soft-green); }
+.student-next__title, .student-completed__count { color: var(--color-primary); font: 400 clamp(1.6rem, 3vw, 2.25rem)/1.15 var(--font-editorial); }
+.student-next time { display: block; margin-block: var(--space-2); font-weight: 600; }
+.student-next time span { white-space: nowrap; }
+.student-next time + p, .student-summary p + p { margin-top: var(--space-2); color: var(--color-supporting-text); font-size: .875rem; }
+.student-inline-link { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; margin-top: var(--space-2); color: var(--color-primary); font-size: .875rem; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.student-inline-link svg { flex: none; }
+.student-invoice-status--overdue, .student-invoice-status--delinquent { color: #853434; }
+.student-invoice-status--paid { color: var(--color-primary); }
+.student-empty { padding: var(--space-6); background: var(--color-surface); }
+.student-empty .state-panel__title { font-size: 1.4rem; line-height: 1.2; }
+.student-empty p { margin-top: var(--space-2); }
+.student-empty .button { margin-top: var(--space-4); }
+.student-feedback { margin-bottom: var(--space-4); }
+.student-plan h2, .student-main .account-card h2, .student-main .billing-student h2 { color: var(--color-primary); font: var(--heading-weight, var(--weight-title)) 1.5rem/1.15 var(--font-editorial); }
+.student-plan h2 + p { margin-top: var(--space-3); }
+.student-plan .plan-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: var(--space-3); margin: var(--space-4) 0 0; }
+.student-plan .plan-details > div { min-width: 0; padding: var(--space-4); border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-muted); }
+.student-plan .plan-details dt { color: var(--color-supporting-text); }
+.student-plan .plan-details dd { margin-left: 0; }
+.student-main .account-card { max-width: 640px; margin-inline: 0; padding: clamp(16px, 2.5vw, 26px); border-radius: var(--radius-base); box-shadow: none; }
+.student-main .account-form { gap: var(--space-4); max-width: none; margin-top: var(--space-4); }
+.student-main .account-form .button { width: fit-content; }
+.student-main .billing-student { border-radius: var(--radius-base); }
+.student-main .billing-invoice summary { min-height: 44px; }
+.student-main .billing-invoice h3 { line-height: 1.2; }
+.billing-invoice__facts { display: flex; flex-wrap: wrap; align-items: start; gap: var(--space-3) var(--space-6); margin: var(--space-4) 0; }
+.billing-invoice__facts dt { margin-bottom: var(--space-1); color: var(--color-supporting-text); font-size: .8125rem; }
+.billing-invoice__facts dd { margin: 0; font-size: .9rem; }
+.billing-invoice__facts dd.billing-status { font-weight: 650; }
+
+@media (min-width: 620px) {
+  .student-top__inner, .student-frame { width: min(calc(100% - 64px), 1280px); }
+  .student-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .student-nav ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 900px) {
+  .student-frame { grid-template-columns: 224px minmax(0, 1fr); gap: var(--space-7); padding-top: var(--space-7); }
+  .student-sidebar { padding: var(--space-3); }
+  .student-menu { display: none; }
+  .student-nav[data-open] { display: block; }
+  .student-nav ul { grid-template-columns: 1fr; padding-top: 0; padding-bottom: var(--space-3); }
+  .student-overview { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-4); }
+}

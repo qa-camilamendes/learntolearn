@@ -1,5 +1,6 @@
 .schedule-month { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-5); }
-.schedule-month strong { color: var(--color-primary); text-align: center; text-transform: capitalize; }
+.schedule-month strong { display: inline-block; color: var(--color-primary); text-align: center; }
+.schedule-month strong::first-letter { text-transform: uppercase; }
 .schedule-month .button { min-height: 44px; padding: 10px 14px; }
 .schedule-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-5); color: var(--color-muted-text); font-size: .8rem; line-height: 1.5; }
 .schedule-status { display: inline-block; width: max-content; padding: 6px 10px; border-radius: var(--radius-pill); font-size: .68rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }

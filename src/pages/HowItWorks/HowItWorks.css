@@ -38,7 +38,7 @@
   color: var(--color-primary);
   font-family: var(--font-editorial);
   font-size: 3rem;
-  font-weight: 400;
+  font-weight: var(--heading-weight, var(--weight-title));
 }
 
 .journey-card__subtitle {
@@ -73,7 +73,7 @@
 
 .journey-cta { background: var(--color-primary); }
 .journey-cta__inner { display: flex; width: min(calc(100% - 40px), var(--container-wide)); flex-direction: column; align-items: flex-start; gap: var(--space-8); margin-inline: auto; padding-block: var(--space-14); }
-.journey-cta h2 { margin-top: var(--space-4); color: var(--color-background); font-family: var(--font-editorial); font-size: 2.25rem; font-weight: 400; }
+.journey-cta h2 { margin-top: var(--space-4); color: var(--color-background); font-family: var(--font-editorial); font-size: 2.25rem; font-weight: var(--heading-weight, var(--weight-title)); }
 
 @media (max-width: 1023px) {
   .journey-card__body { padding: var(--space-8); }

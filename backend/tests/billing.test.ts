@@ -80,6 +80,10 @@ describe('#032 financial management',()=>{
     expect((await admin.post(`${base}/invoices/999999/pay`).send({note:'Conferido'})).status).toBe(404)
     expect((await admin.post(`${base}/invoices/${id}/pay`).send({note:'ok'})).status).toBe(422)
   })
+  it('rejects cross-origin administrative billing triggers despite a valid session', async () => {
+    expect((await admin.post(`${base}/process`).set('Origin', 'http://localhost:9999')).status).toBe(403)
+    expect((await admin.post(`${base}/process`).set('Origin', 'http://localhost:5173')).status).toBe(200)
+  })
   it('requires a linked monthly plan and preserves the invoice conditions after catalog edits',async()=>{
     const id=await invoice()
     await pool.query("UPDATE plans SET name='Novo catálogo',price_cents=99999,active=false")

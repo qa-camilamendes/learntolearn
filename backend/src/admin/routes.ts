@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { authenticate, authorize } from '../auth/middleware.js'
 import { pool } from '../db/client.js'
+import { config } from '../config.js'
 import { AppError, asyncHandler } from '../http/errors.js'
 import { ensureLeadForUser } from '../leads/service.js'
 import { recordAnalyticsEvent } from '../analytics/service.js'
@@ -12,7 +13,8 @@ import { adminLeadRouter } from './leadRoutes.js'
 import { cancelBookingAsAdmin } from './bookingService.js'
 import { notificationService } from '../notifications/service.js'
 import { googleCalendarRouter } from '../googleCalendar/routes.js'
-import { queueCalendarBooking, syncCalendar } from '../googleCalendar/service.js'
+import { calendarConflicts, googleCalendarConfigured, prepareCalendarCheck, queueCalendarSlot, syncCalendar } from '../googleCalendar/service.js'
+import { assertNoInternalOverlap, lockSchedule } from '../schedule/intervals.js'
 
 const createSlotSchema = z.object({
   startsAt: z.iso.datetime({ offset: true }),
@@ -41,6 +43,13 @@ const cancelBookingSchema = z.object({
 
 export const adminRouter = Router()
 adminRouter.use(authenticate, authorize('ADMIN'))
+adminRouter.use((request, _response, next) => {
+  const origin = request.headers.origin
+  if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method) && origin && origin !== new URL(config.FRONTEND_ORIGIN).origin) {
+    return next(new AppError(403, 'FORBIDDEN', 'Origem não autorizada.'))
+  }
+  next()
+})
 adminRouter.use('/google-calendar', googleCalendarRouter)
 adminRouter.use('/billing', adminBillingRouter)
 adminRouter.use('/plans', adminPlansRouter)
@@ -62,16 +71,31 @@ adminRouter.get('/schedule', asyncHandler(async (_request, response) => {
     cancellation_reason: string | null
     cancelled_at: Date | null
     cancelled_by_name: string | null
+    calendar_sync: 'PENDING' | 'FAILED' | 'SYNCED' | null
+    import_state: string | null
   }>(
     `SELECT s.id, s.starts_at, s.duration_minutes, s.status, s.notes, b.type AS booking_type,
             b.id AS booking_id, u.name AS student_name, u.email AS student_email, u.phone AS student_phone,
-            b.cancellation_reason, b.cancelled_at, cancelled_by.name AS cancelled_by_name
+            b.cancellation_reason, b.cancelled_at, cancelled_by.name AS cancelled_by_name,
+            CASE WHEN e.event_id IS NULL THEN NULL WHEN e.last_error_code IS NOT NULL THEN 'FAILED'
+                 WHEN e.revision > e.synced_revision THEN 'PENDING' ELSE 'SYNCED' END AS calendar_sync,
+            CASE WHEN i.slot_id IS NULL THEN NULL WHEN NOT $1 OR c.encrypted_tokens IS NULL
+                 OR c.calendar_id IS DISTINCT FROM e.calendar_id THEN 'INACTIVE' ELSE i.state END AS import_state
      FROM lesson_slots s
      LEFT JOIN lesson_bookings b ON b.slot_id = s.id
      LEFT JOIN users u ON u.id = b.student_id
      LEFT JOIN users cancelled_by ON cancelled_by.id = b.cancelled_by
-     ORDER BY s.starts_at ASC`,
+     LEFT JOIN google_calendar_events e ON e.slot_id = s.id
+     LEFT JOIN google_calendar_imports i ON i.slot_id = s.id
+     LEFT JOIN google_calendar_connection c ON c.id=1
+     ORDER BY s.starts_at ASC`, [googleCalendarConfigured()],
   )
+  response.setHeader('Cache-Control', 'no-store')
+  const upcoming = result.rows.filter(row => row.starts_at.getTime() > Date.now())
+  const conflicts = await calendarConflicts(upcoming).catch(error => {
+    if (error instanceof AppError && error.code === 'CALENDAR_AVAILABILITY_UNVERIFIED') return null
+    throw error
+  })
   response.json({ slots: result.rows.map((row) => ({
     id: row.id,
     startsAt: row.starts_at.toISOString(),
@@ -79,6 +103,9 @@ adminRouter.get('/schedule', asyncHandler(async (_request, response) => {
     type: row.booking_type,
     status: row.status,
     notes: row.notes,
+    calendarSync: row.calendar_sync,
+    calendarImport: row.import_state ? { state: row.import_state } : null,
+    calendarConflict: row.starts_at.getTime() > Date.now() ? conflicts?.has(row.id) ?? null : false,
     booking: row.booking_id ? {
       id: row.booking_id,
       student: { name: row.student_name, email: row.student_email, phone: row.student_phone },
@@ -107,17 +134,20 @@ adminRouter.post('/lessons', asyncHandler(async (request, response) => {
   const input = createLessonSchema.parse(request.body)
   const startsAt = new Date(input.startsAt)
   if (startsAt.getTime() <= Date.now()) throw new AppError(422, 'PAST_LESSON', 'A aula precisa estar no futuro.')
+  const interval = { starts_at: startsAt, duration_minutes: input.durationMinutes }
+  const confirmCalendar = await prepareCalendarCheck(interval)
 
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
+    await lockSchedule(client)
     const userResult = await client.query<{ id: number; role: 'STUDENT' | 'ADMIN'; lead_id: number | null; enrolled: boolean | null }>(
       `SELECT u.id, u.role, l.id AS lead_id, stage.enrolled
        FROM users u
        LEFT JOIN leads l ON l.converted_user_id = u.id
        LEFT JOIN lead_stages stage ON stage.code = l.status
        WHERE u.id = $1
-       FOR UPDATE OF u`,
+       FOR KEY SHARE OF u`,
       [input.studentId],
     )
     const student = userResult.rows[0]
@@ -126,6 +156,8 @@ adminRouter.post('/lessons', asyncHandler(async (request, response) => {
     if (!student.lead_id) throw new AppError(409, 'STUDENT_WITHOUT_LEAD', 'O aluno não possui um lead associado.')
     await assertCanBook(client,input.studentId)
     if (!student.enrolled) throw new AppError(409, 'STUDENT_NOT_CONVERTED', 'A aula regular exige um aluno com lead convertido.')
+    await assertNoInternalOverlap(client, interval, 'LESSON_TIME_CONFLICT')
+    await confirmCalendar(client, interval)
 
     const slotResult = await client.query<{
       id: number
@@ -149,10 +181,10 @@ adminRouter.post('/lessons', asyncHandler(async (request, response) => {
        RETURNING id`,
       [slot.id, input.studentId],
     )
-    await queueCalendarBooking(client, bookingResult.rows[0]!.id)
+    await queueCalendarSlot(client, slot.id)
     await client.query('COMMIT')
     await notificationService.sendBookingConfirmation(bookingResult.rows[0]!.id)
-    void syncCalendar(bookingResult.rows[0]!.id)
+    void syncCalendar(slot.id)
     response.status(201).json({
       lesson: {
         id: slot.id,
@@ -185,14 +217,28 @@ adminRouter.post('/schedule', asyncHandler(async (request, response) => {
   const startsAt = new Date(input.startsAt)
   if (startsAt.getTime() <= Date.now()) throw new AppError(422, 'PAST_SLOT', 'O horário precisa estar no futuro.')
 
-  const result = await pool.query<{ id: number; starts_at: Date; duration_minutes: number; status: string; notes: string | null }>(
-    `INSERT INTO lesson_slots (starts_at, duration_minutes, status, notes)
-     VALUES ($1, $2, $3, $4)
-     RETURNING id, starts_at, duration_minutes, status, notes`,
-    [startsAt, input.durationMinutes, input.status, input.notes ?? null],
-  )
-  const slot = result.rows[0]!
-  response.status(201).json({ slot: { id: slot.id, startsAt: slot.starts_at.toISOString(), durationMinutes: slot.duration_minutes, status: slot.status, notes: slot.notes } })
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    await lockSchedule(client)
+    await assertNoInternalOverlap(client, { starts_at: startsAt, duration_minutes: input.durationMinutes }, 'CONFLICT')
+    const result = await client.query<{ id: number; starts_at: Date; duration_minutes: number; status: string; notes: string | null }>(
+      `INSERT INTO lesson_slots (starts_at, duration_minutes, status, notes)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id, starts_at, duration_minutes, status, notes`,
+      [startsAt, input.durationMinutes, input.status, input.notes ?? null],
+    )
+    const slot = result.rows[0]!
+    await queueCalendarSlot(client, slot.id)
+    await client.query('COMMIT')
+    void syncCalendar(slot.id)
+    response.status(201).json({ slot: { id: slot.id, startsAt: slot.starts_at.toISOString(), durationMinutes: slot.duration_minutes, status: slot.status, notes: slot.notes } })
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
+  }
 }))
 
 adminRouter.patch('/schedule/:id', asyncHandler(async (request, response) => {
@@ -201,13 +247,16 @@ adminRouter.patch('/schedule/:id', asyncHandler(async (request, response) => {
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
-    const result = await client.query<{ id: number; status: string; booking_type: 'TRIAL' | 'REGULAR' | null; has_cancellation: boolean }>(
+    await lockSchedule(client)
+    const result = await client.query<{ id: number; status: string; booking_type: 'TRIAL' | 'REGULAR' | null; has_cancellation: boolean; import_pending: boolean }>(
       `SELECT s.id, s.status,
               (SELECT b.type FROM lesson_bookings b WHERE b.slot_id = s.id LIMIT 1) AS booking_type,
               EXISTS (
                 SELECT 1 FROM lesson_bookings b
                 WHERE b.slot_id = s.id AND b.cancelled_at IS NOT NULL
-              ) AS has_cancellation
+              ) AS has_cancellation,
+              EXISTS (SELECT 1 FROM google_calendar_imports i JOIN google_calendar_events e ON e.slot_id=i.slot_id
+                WHERE i.slot_id=s.id AND e.synced_revision=0) AS import_pending
        FROM lesson_slots s
        WHERE s.id = $1
        FOR UPDATE`,
@@ -216,10 +265,11 @@ adminRouter.patch('/schedule/:id', asyncHandler(async (request, response) => {
     const slot = result.rows[0]
     if (!slot) throw new AppError(404, 'SLOT_NOT_FOUND', 'Horário não encontrado.')
 
+    if (input.status === 'AVAILABLE' && slot.has_cancellation) {
+      throw new AppError(409, 'CANCELLED_BOOKING_SLOT_LOCKED', 'Um horário com cancelamento administrativo não pode ser liberado.')
+    }
     if (input.status && input.status !== slot.status) {
-      if (input.status === 'AVAILABLE' && slot.has_cancellation) {
-        throw new AppError(409, 'CANCELLED_BOOKING_SLOT_LOCKED', 'Um horário com cancelamento administrativo não pode ser liberado.')
-      }
+      if (slot.import_pending) throw new AppError(409, 'CALENDAR_IMPORT_PENDING', 'Aguarde a verificação da origem do horário.')
       const transition = `${slot.status}->${input.status}`
       const allowed = new Set(['AVAILABLE->BLOCKED', 'BLOCKED->AVAILABLE', 'BOOKED->COMPLETED'])
       if (!allowed.has(transition)) {
@@ -246,7 +296,9 @@ adminRouter.patch('/schedule/:id', asyncHandler(async (request, response) => {
         await recordAnalyticsEvent(client, { eventName: 'trial_completed', userId: studentId, leadId, metadata: { slotId } })
       }
     }
+    if (input.status && input.status !== slot.status) await queueCalendarSlot(client, slotId)
     await client.query('COMMIT')
+    void syncCalendar(slotId)
     const value = updated.rows[0]!
     response.json({ slot: { id: value.id, startsAt: value.starts_at.toISOString(), durationMinutes: value.duration_minutes, type: slot.booking_type, status: value.status, notes: value.notes } })
   } catch (error) {

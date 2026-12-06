@@ -1,12 +1,15 @@
 import { pool } from '../db/client.js'
 import { AppError } from '../http/errors.js'
 import { notificationService } from '../notifications/service.js'
-import { queueCalendarBooking, syncCalendar } from '../googleCalendar/service.js'
+import { queueCalendarSlot, syncCalendar } from '../googleCalendar/service.js'
+import { lockSchedule } from '../schedule/intervals.js'
 
 export async function cancelBookingAsAdmin(adminId: number, bookingId: number, reason: string) {
   const client = await pool.connect()
+  let slotId: number
   try {
     await client.query('BEGIN')
+    await lockSchedule(client)
     const result = await client.query<{
       id: number
       slot_id: number
@@ -38,7 +41,8 @@ export async function cancelBookingAsAdmin(adminId: number, bookingId: number, r
        WHERE id = $1 AND status = 'BOOKED'`,
       [booking.slot_id],
     )
-    await queueCalendarBooking(client, bookingId, true)
+    await queueCalendarSlot(client, booking.slot_id)
+    slotId = booking.slot_id
     await client.query('COMMIT')
   } catch (error) {
     await client.query('ROLLBACK')
@@ -48,7 +52,7 @@ export async function cancelBookingAsAdmin(adminId: number, bookingId: number, r
   }
 
   await notificationService.sendAdministrativeCancellation(bookingId)
-  await syncCalendar(bookingId)
+  void syncCalendar(slotId)
   return { bookingId }
 }
 

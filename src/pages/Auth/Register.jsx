@@ -39,7 +39,7 @@ export default function Register() {
     setSubmitting(true)
     try {
       await signUp({ ...form, turnstileToken })
-      const redirect = safeRedirect(params.get('redirect')) || '/minhas-aulas'
+      const redirect = safeRedirect(params.get('redirect')) || '/minha-conta'
       const slotId = params.get('slotId')
       navigate(`${redirect}${slotId ? `?slotId=${encodeURIComponent(slotId)}` : ''}`, { replace: true })
     } catch (requestError) {

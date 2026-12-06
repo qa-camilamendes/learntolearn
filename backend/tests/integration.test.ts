@@ -736,6 +736,36 @@ describe('cancellation', () => {
     expect((await other.delete(`/api/bookings/${id}`)).status).toBe(403)
     expect((await owner.delete('/api/bookings/999999')).status).toBe(404)
   })
+
+  it('REL-07 archives student cancellations across rebooking and concurrent retries', async () => {
+    const { agent: first } = await registerStudent('history-first@example.test')
+    const { agent: second } = await registerStudent('history-second@example.test')
+    const slot = await createSlot(72)
+    const inventory = () => pool.query('SELECT (SELECT count(*) FROM billing_invoices) invoices,(SELECT count(*) FROM billing_events) events,(SELECT count(*) FROM billing_audit) audit')
+    const financial = (await inventory()).rows
+    const original = await book(first, slot.id)
+    expect(original.status).toBe(201)
+    const id = original.body.booking.bookingId
+    const cancel = () => first.delete(`/api/bookings/${id}`)
+    expect((await Promise.all([cancel(), cancel()])).map(response => response.status).sort()).toEqual([204,404])
+    const mine = await first.get('/api/bookings/me')
+    expect(mine.body.lessons).toEqual([expect.objectContaining({
+      bookingId:id, slotId:slot.id, status:'CANCELLED',
+      cancellation:{reason:null, actorRole:'STUDENT', cancelledAt:expect.any(String)},
+    })])
+    expect((await second.get('/api/bookings/me')).body.lessons).toEqual([])
+    expect((await request(app).get('/api/schedule/available')).body.slots).toEqual([expect.objectContaining({id:slot.id})])
+    const replacement = await book(second, slot.id)
+    expect(replacement.status).toBe(201)
+    expect((await first.get('/api/bookings/me')).body).toEqual(mine.body)
+    expect((await second.get('/api/bookings/me')).body.lessons).toEqual([expect.objectContaining({status:'BOOKED'})])
+    expect((await second.delete(`/api/bookings/${replacement.body.booking.bookingId}`)).status).toBe(204)
+    expect((await book(first, slot.id)).status).toBe(201)
+    expect((await first.get('/api/bookings/me')).body.lessons.map(lesson=>lesson.status)).toEqual(['CANCELLED','BOOKED'])
+    expect((await second.get('/api/bookings/me')).body.lessons.map(lesson=>lesson.status)).toEqual(['CANCELLED'])
+    expect((await pool.query('SELECT count(*)::int n FROM student_booking_cancellations WHERE slot_id=$1 AND student_id=cancelled_by',[slot.id])).rows[0].n).toBe(2)
+    expect((await inventory()).rows).toEqual(financial)
+  })
 })
 
 describe('administrative cancellation', () => {

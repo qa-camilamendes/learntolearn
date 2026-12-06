@@ -51,6 +51,7 @@ export default function Login({ administrative = false }) {
         </section>
         <section className="auth-card" aria-labelledby="login-title">
           <h2 id="login-title">{administrative ? 'Entrada administrativa' : 'Entrar'}</h2>
+          {params.get('reason') === 'session-expired' && <p className="auth-session-notice" role="status">Sua sessão expirou. Entre novamente para continuar.</p>}
           <form className="auth-form" onSubmit={handleSubmit}>
             <div className="form-field"><label htmlFor="login-email">E-mail</label><input autoComplete="email" id="login-email" name="email" onChange={(event) => setForm({ ...form, email: event.target.value })} required type="email" value={form.email} /></div>
             <div className="form-field"><label htmlFor="login-password">Senha</label><input autoComplete="current-password" id="login-password" minLength="8" name="password" onChange={(event) => setForm({ ...form, password: event.target.value })} required type="password" value={form.password} /></div>

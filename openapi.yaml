@@ -8,7 +8,7 @@ info:
     Contratos extraídos de backend/src/bookings/routes.ts e service.ts,
     auth/middleware.ts, auth/session.ts, db/schema.ts e http/errors.ts.
 
-    As três operações exigem sessão válida de um usuário com papel STUDENT.
+    As operações de reserva exigem sessão válida de um usuário com papel STUDENT.
     O cookie HttpOnly ltl_session é emitido pelo login POST /api/auth/login.
     Autenticação por cookie não pode ser preenchida manualmente pelo botão
     Authorize do Swagger UI; o navegador precisa ter uma sessão válida.
@@ -24,6 +24,54 @@ tags:
 security:
   - sessionCookie: []
 paths:
+  /admin/google-calendar/imports/sync:
+    post:
+      summary: Reconciliar disponibilidades criadas no Google Calendar
+      description: Exige sessão ADMIN. Reconcilia o calendário selecionado e tenta enviar os marcadores privados de importações pendentes. As contagens representam mudanças locais.
+      responses:
+        '200':
+          description: Resultado da conciliação, sem detalhes de compromissos externos.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [created, updated]
+                properties:
+                  created: { type: integer, minimum: 0 }
+                  updated: { type: integer, minimum: 0 }
+        '401':
+          $ref: '#/components/responses/NaoAutenticado'
+        '403':
+          $ref: '#/components/responses/SemPermissao'
+        '503':
+          $ref: '#/components/responses/DisponibilidadeNaoVerificada'
+  /schedule/available:
+    get:
+      tags: [Reservas]
+      operationId: listarHorariosDisponiveis
+      summary: Listar horários futuros reserváveis
+      security: []
+      responses:
+        '200':
+          description: Disponibilidades sem sobreposição interna ou conflito externo conhecido.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [slots]
+                properties:
+                  slots:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, startsAt, durationMinutes, status]
+                      properties:
+                        id: { type: integer }
+                        startsAt: { type: string, format: date-time }
+                        durationMinutes: { type: integer }
+                        status: { type: string, enum: [AVAILABLE] }
+        '503':
+          $ref: '#/components/responses/DisponibilidadeNaoVerificada'
   /bookings/me:
     get:
       tags: [Reservas]
@@ -76,6 +124,9 @@ paths:
         Exige horário futuro, AVAILABLE e com type nulo. O servidor define o tipo
         REGULAR quando o lead do aluno está CONVERTED; nos demais casos, TRIAL.
         Uma aula experimental já concluída impede outra reserva TRIAL.
+        Sobreposições internas e compromissos ocupados do Google Calendar podem
+        tornar o horário indisponível. A operação exige verificação de conflitos
+        externos quando houver uma conexão ativa.
         sessionId é opcional e usado no registro de analytics.
       requestBody:
         required: true
@@ -120,6 +171,8 @@ paths:
                   message: Este horário não está mais disponível.
         '422':
           $ref: '#/components/responses/DadosInvalidos'
+        '503':
+          $ref: '#/components/responses/DisponibilidadeNaoVerificada'
         '500':
           $ref: '#/components/responses/ErroInterno'
   /bookings/{id}:
@@ -130,7 +183,8 @@ paths:
       description: |
         Exige reserva pertencente ao aluno, horário com status BOOKED e início
         com antecedência de pelo menos 24 horas. Remove a reserva e libera o
-        horário, alterando seu status para AVAILABLE.
+        horário internamente, alterando seu status para AVAILABLE. O horário só
+        volta à agenda pública depois de verificada a ausência de conflitos.
       parameters:
         - name: id
           in: path
@@ -183,14 +237,63 @@ paths:
           $ref: '#/components/responses/DadosInvalidos'
         '500':
           $ref: '#/components/responses/ErroInterno'
+  /bookings/{id}/reschedule:
+    patch:
+      tags: [Reservas]
+      operationId: remarcarReserva
+      summary: Remarcar para outro horário reservável
+      description: Preserva a reserva e seu tipo. Exige antecedência mínima de 24 horas no horário original.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [newSlotId]
+              properties:
+                newSlotId: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Reserva remarcada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CriarReservaResponse'
+        '401':
+          $ref: '#/components/responses/NaoAutenticado'
+        '403':
+          $ref: '#/components/responses/SemPermissao'
+        '404':
+          description: Reserva ou horário de destino inexistente.
+        '409':
+          description: Reserva inativa, prazo encerrado ou horário de destino indisponível.
+        '422':
+          $ref: '#/components/responses/DadosInvalidos'
+        '503':
+          $ref: '#/components/responses/DisponibilidadeNaoVerificada'
 components:
   securitySchemes:
     sessionCookie:
       type: apiKey
       in: cookie
       name: ltl_session
-      description: Cookie HttpOnly de sessão válida; exige usuário com papel STUDENT.
+      description: Cookie HttpOnly de sessão válida. O perfil exigido depende da operação.
   responses:
+    DisponibilidadeNaoVerificada:
+      description: CALENDAR_AVAILABILITY_UNVERIFIED — Falha temporária na verificação da disponibilidade.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErroResponse'
+          example:
+            error:
+              code: CALENDAR_AVAILABILITY_UNVERIFIED
+              message: Não foi possível verificar os horários agora. Tente novamente em instantes.
     NaoAutenticado:
       description: |
         UNAUTHORIZED — Faça login para continuar.
@@ -292,6 +395,10 @@ components:
           type: string
           format: date-time
           example: '2026-11-28T14:00:00.000Z'
+        actorRole:
+          type: string
+          enum: [STUDENT, ADMIN]
+          description: Papel de quem cancelou, quando registrado.
       example:
         reason: Indisponibilidade da professora na data agendada.
         cancelledAt: '2026-11-28T14:00:00.000Z'

@@ -1,16 +1,13 @@
-/* KNOWN VISUAL INCONSISTENCY — 404: intentionally preserves the audited blue/gray reference. */
-.not-found { display: grid; min-height: 100vh; place-items: center; padding: var(--space-5); background: #f4f7fa; }
-.not-found__card { width: min(100%, 510px); padding: 56px 48px; border-radius: 16px; background: #fff; box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12); text-align: center; }
-.not-found__icon { margin: 0 auto; color: #ff3344; }
-.not-found h1 { margin-top: var(--space-5); color: #111827; font-size: 2.5rem; }
-.not-found h2 { margin-top: var(--space-2); color: #334155; font-size: 1.25rem; }
-.not-found p { margin-top: var(--space-6); color: #64748b; line-height: 1.6; }
-.not-found__button { min-height: 42px; margin-top: var(--space-8); padding-inline: var(--space-5); color: #fff; border-radius: 12px; background: #1769ff; box-shadow: 0 4px 10px rgba(23, 105, 255, 0.25); }
-.not-found__button:hover { background: #0d57dc; }
+.not-found { display: grid; min-height: 100dvh; place-items: center; padding: var(--space-5); background: var(--color-background); }
+.not-found__card { width: min(100%, 510px); padding: clamp(24px, 6vw, 48px); border: 1px solid var(--color-border); border-radius: var(--radius-base); background: var(--color-surface); text-align: center; }
+.not-found__icon { margin: 0 auto; color: var(--color-primary); }
+.not-found h1 { margin-top: var(--space-5); color: var(--color-primary); font: var(--heading-weight, var(--weight-title)) 2.5rem var(--font-editorial); }
+.not-found h2 { margin-top: var(--space-2); color: var(--color-primary); font-size: 1.25rem; }
+.not-found p { margin-top: var(--space-4); color: var(--color-muted-text); line-height: 1.6; }
+.not-found__button { margin-top: var(--space-5); }
 
 @media (max-width: 480px) {
   .not-found { padding: var(--space-4); }
-  .not-found__card { padding: 56px var(--space-6); }
   .not-found h1 { font-size: 2.25rem; }
   .not-found__button { width: 100%; }
 }

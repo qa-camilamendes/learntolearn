@@ -1,0 +1,18 @@
+Execução final em 04/12/2026, projeto isolado learn-to-learn-qa.
+Trecho da saída do Docker Compose com códigos de cor removidos.
+
+docker compose -p learn-to-learn-qa --profile test up --build --abort-on-container-exit --exit-code-from backend-test backend-test
+
+backend-test-1  | Applied migration 0013_google_calendar_slots.sql
+backend-test-1  |  ✓ tests/integration.test.ts (73 tests) 39515ms
+backend-test-1  |  ✓ tests/google-calendar.test.ts (39 tests) 14280ms
+backend-test-1  |      ✓ CT-GCAL-031 finishes with a free event after cancellation during an in-flight write  656ms
+backend-test-1  |  ✓ tests/plans.test.ts (19 tests) 9164ms
+backend-test-1  |  ✓ tests/lead-stages.test.ts (14 tests) 3791ms
+backend-test-1  |  ✓ tests/billing.test.ts (18 tests) 9010ms
+backend-test-1  |  ✓ tests/lead-automations.test.ts (13 tests) 1820ms
+backend-test-1  |  ✓ tests/admin-access.test.ts (10 tests) 54ms
+backend-test-1  |  Test Files  7 passed (7)
+backend-test-1  |       Tests  186 passed (186)
+backend-test-1  |    Duration  84.36s (transform 591ms, setup 0ms, import 5.62s, tests 77.63s, environment 1ms)
+backend-test-1 exited with code 0

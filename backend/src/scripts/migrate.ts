@@ -4,6 +4,10 @@ import { pool } from '../db/client.js'
 
 async function migrate() {
   const client = await pool.connect()
+  const reportWarning = (notice: { severity?: string; message?: string }) => {
+    if (notice.severity === 'WARNING') console.warn(notice.message)
+  }
+  client.on('notice', reportWarning)
   try {
     await client.query('SELECT pg_advisory_lock($1)', [841_2026])
     await client.query(`CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -30,6 +34,7 @@ async function migrate() {
       }
     }
   } finally {
+    client.off('notice', reportWarning)
     await client.query('SELECT pg_advisory_unlock($1)', [841_2026]).catch(() => undefined)
     client.release()
     await pool.end()

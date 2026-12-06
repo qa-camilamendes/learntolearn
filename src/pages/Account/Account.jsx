@@ -4,14 +4,10 @@ import Eyebrow from '../../components/ui/Eyebrow'
 import StatePanel from '../../components/ui/StatePanel'
 import { useAuth } from '../../context/AuthContext'
 import { changePassword, updateProfile } from '../../services/authService'
-import { getOwnPlan } from '../../services/planService'
-import PlanDetails from '../../components/shared/PlanDetails'
-import '../Plans/Plans.css'
 import './Account.css'
 
-export default function Account() {
-  const { status, user, setUser } = useAuth()
-  const [assignment,setAssignment]=useState({loading:true,value:null,error:null})
+export function AccountForms({ section }) {
+  const { user, setUser } = useAuth()
   const [profile, setProfile] = useState({ email: '', phone: '' })
   const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '', confirmation: '' })
   const [profileFeedback, setProfileFeedback] = useState(null)
@@ -21,12 +17,6 @@ export default function Account() {
   useEffect(() => {
     if (user) setProfile({ email: user.email, phone: user.phone || '' })
   }, [user])
-
-  function loadPlan() {
-    setAssignment(current=>({...current,loading:true,error:null}))
-    getOwnPlan().then(result=>setAssignment({loading:false,value:result.assignment,error:null})).catch(error=>setAssignment({loading:false,value:null,error}))
-  }
-  useEffect(()=>{if(status==='authenticated' && user?.role==='STUDENT') loadPlan()},[status,user?.role])
 
   function updateProfileField(event) {
     setProfile((current) => ({ ...current, [event.target.name]: event.target.value }))
@@ -71,22 +61,10 @@ export default function Account() {
     }
   }
 
-  if (status === 'loading') return <main className="account-page"><StatePanel title="Carregando sua conta..." /></main>
-  if (status === 'anonymous') return <main className="account-page"><StatePanel title="Entre para acessar sua conta."><Button to="/login?redirect=/minha-conta">Entrar</Button></StatePanel></main>
-
   return (
-    <main className="account-page">
-      <section className="account-heading container container--narrow">
-        <Eyebrow>Minha conta</Eyebrow>
-        <h1>Seus dados e sua segurança.</h1>
-        <p>Atualize apenas as informações necessárias para manter seu acesso e seu contato em dia.</p>
-      </section>
-      {user.role==='STUDENT' && <section className="account-card container container--narrow" aria-label="Meu plano"><h2>Meu plano</h2>
-        {assignment.loading ? <p>Carregando plano...</p> : assignment.error ? <><p role="alert">{assignment.error.message}</p><Button variant="outline" onClick={loadPlan}>Tentar novamente</Button></> : assignment.value ? <><h3>{assignment.value.plan.name}</h3><PlanDetails plan={assignment.value.plan} /></> : <p>Nenhum plano vinculado. Converse com o professor para definir sua modalidade.</p>}
-      </section>}
-      <div className="account-grid container container--narrow">
-        <section className="account-card" aria-labelledby="account-data-title">
-          <div><span className="account-card__kicker">Dados da conta</span><h2 id="account-data-title">Informações de contato</h2></div>
+    <>
+        {section !== 'security' && <section className="account-card" aria-labelledby="account-data-title">
+          <h2 id="account-data-title">Informações de contato</h2>
           <form className="account-form" onSubmit={handleProfileSubmit}>
             <div className="form-field"><label htmlFor="account-name">Nome</label><input disabled id="account-name" value={user.name} /></div>
             <div className="form-field"><label htmlFor="account-email">E-mail</label><input autoComplete="email" disabled={busy !== null} id="account-email" name="email" onChange={updateProfileField} required type="email" value={profile.email} /></div>
@@ -94,10 +72,10 @@ export default function Account() {
             {profileFeedback && <p className={`form-${profileFeedback.tone}`} role={profileFeedback.tone === 'error' ? 'alert' : 'status'}>{profileFeedback.message}</p>}
             <Button disabled={busy !== null} type="submit">{busy === 'profile' ? 'Salvando...' : 'Salvar alterações'}</Button>
           </form>
-        </section>
+        </section>}
 
-        <section className="account-card" aria-labelledby="account-security-title">
-          <div><span className="account-card__kicker">Segurança</span><h2 id="account-security-title">Alterar senha</h2></div>
+        {section !== 'profile' && <section className="account-card" aria-labelledby="account-security-title">
+          <h2 id="account-security-title">Alterar senha</h2>
           <form className="account-form" onSubmit={handlePasswordSubmit}>
             <div className="form-field"><label htmlFor="current-password">Senha atual</label><input autoComplete="current-password" disabled={busy !== null} id="current-password" name="currentPassword" onChange={updatePasswordField} required type="password" value={passwords.currentPassword} /></div>
             <div className="form-field"><label htmlFor="new-password">Nova senha</label><input autoComplete="new-password" disabled={busy !== null} id="new-password" minLength="8" name="newPassword" onChange={updatePasswordField} required type="password" value={passwords.newPassword} /></div>
@@ -105,7 +83,23 @@ export default function Account() {
             {passwordFeedback && <p className={`form-${passwordFeedback.tone}`} role={passwordFeedback.tone === 'error' ? 'alert' : 'status'}>{passwordFeedback.message}</p>}
             <Button disabled={busy !== null} type="submit">{busy === 'password' ? 'Alterando...' : 'Alterar senha'}</Button>
           </form>
-        </section>
+        </section>}
+    </>
+  )
+}
+
+export default function Account() {
+  const { status } = useAuth()
+  if (status !== 'authenticated') return <main className="account-page"><StatePanel title="Carregando sua conta..." /></main>
+  return (
+    <main className="account-page">
+      <section className="account-heading container container--narrow">
+        <Eyebrow>Minha conta</Eyebrow>
+        <h1>Seus dados e sua segurança.</h1>
+        <p>Atualize apenas as informações necessárias para manter seu acesso e seu contato em dia.</p>
+      </section>
+      <div className="account-grid container container--narrow">
+        <AccountForms />
       </div>
     </main>
   )

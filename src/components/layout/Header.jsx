@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { ArrowUpRight, Close, Menu } from '../../assets/icons/Icons'
 import logo from '../../assets/images/logo-learn-to-learn.png'
@@ -11,6 +11,7 @@ import { trackEvent } from '../../services/analyticsService'
 
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const menuButton = useRef(null)
   const location = useLocation()
   const { status, user, signOut } = useAuth()
 
@@ -19,7 +20,12 @@ export default function Header() {
   }, [location.pathname])
 
   return (
-    <header className="site-header">
+    <header className="site-header" onKeyDown={(event) => {
+      if (event.key === 'Escape' && isMenuOpen) {
+        setIsMenuOpen(false)
+        menuButton.current?.focus()
+      }
+    }}>
       <div className="site-header__inner">
         <Link aria-label="Learn to Learn — início" className="site-logo" to="/">
           <img alt="Learn to Learn" className="site-logo__image" src={logo} />
@@ -40,8 +46,8 @@ export default function Header() {
         <div className="desktop-actions">
           {status === 'authenticated' ? (
             <>
-              {user.role === 'STUDENT' ? <Link className="desktop-actions__login" to="/minhas-aulas">{user.name.split(' ')[0]}</Link> : <span className="desktop-actions__login">{user.name.split(' ')[0]}</span>}
-              <Link className="desktop-actions__login" to="/minha-conta">Minha conta</Link>
+              {user.role === 'ADMIN' && <span className="desktop-actions__login">{user.name.split(' ')[0]}</span>}
+              <Link className="desktop-actions__login" to="/minha-conta">{user.role === 'STUDENT' ? 'Área do aluno' : 'Minha conta'}</Link>
               <button className="desktop-actions__logout" onClick={() => void signOut()} type="button">Sair</button>
             </>
           ) : <Link className="desktop-actions__login" to="/login">Entrar</Link>}
@@ -51,6 +57,7 @@ export default function Header() {
         </div>
 
         <button
+          ref={menuButton}
           aria-controls="mobile-navigation"
           aria-expanded={isMenuOpen}
           aria-label={isMenuOpen ? 'Fechar menu' : 'Abrir menu'}

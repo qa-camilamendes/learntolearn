@@ -14,7 +14,9 @@ import Login from '../pages/Auth/Login'
 import Register from '../pages/Auth/Register'
 import ForgotPassword from '../pages/Auth/ForgotPassword'
 import ResetPassword from '../pages/Auth/ResetPassword'
-import Account from '../pages/Account/Account'
+import StudentArea from '../pages/StudentArea/StudentArea'
+import { StudentAccountPage, StudentFinancePage, StudentOverview, StudentPlan } from '../pages/StudentArea/StudentSections'
+import { studentPaths } from '../utils/studentPaths'
 import Plans from '../pages/Plans/Plans'
 import AdminPlans from '../pages/Plans/AdminPlans'
 import AdminBilling from '../pages/Billing/AdminBilling'
@@ -31,14 +33,21 @@ export default function AppRoutes() {
         <Route element={<Contents />} path="conteudos" />
         <Route element={<About />} path="sobre" />
         <Route element={<Plans />} path="planos" />
-        <Route element={<Schedule />} path="agendar" />
-        <Route element={<MyLessons />} path="minhas-aulas" />
         <Route element={<Login />} path="login" />
         <Route element={<Register />} path="cadastro" />
         <Route element={<ForgotPassword />} path="forgot-password" />
         <Route element={<ResetPassword />} path="reset-password" />
-        <Route element={<Account />} path="minha-conta" />
         <Route element={<Unsubscribe />} path="descadastro" />
+      </Route>
+      <Route element={<StudentArea />}>
+        <Route element={<Schedule />} path="/agendar" />
+        <Route element={<StudentOverview />} path={studentPaths.overview} />
+        <Route element={<MyLessons key="upcoming" />} path={studentPaths.lessons} />
+        <Route element={<MyLessons history key="history" />} path={studentPaths.history} />
+        <Route element={<StudentFinancePage />} path={studentPaths.finance} />
+        <Route element={<StudentPlan />} path={studentPaths.plan} />
+        <Route element={<StudentAccountPage section="profile" />} path={studentPaths.profile} />
+        <Route element={<StudentAccountPage section="security" />} path={studentPaths.security} />
       </Route>
       <Route element={<Login administrative />} path="admin/login" />
       <Route element={<RequireAdmin />}>

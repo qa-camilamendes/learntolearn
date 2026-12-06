@@ -7,7 +7,7 @@
 .values-grid { display: grid; gap: var(--space-8); padding-block: var(--space-16); }
 .value-card { padding: var(--space-7); border-radius: var(--radius-card); color: var(--color-soft-green); background: var(--color-primary-hover); }
 .value-card > svg { color: var(--color-accent); }
-.value-card h2 { margin-top: var(--space-8); color: var(--color-background); font-family: var(--font-editorial); font-size: 2rem; font-weight: 400; }
+.value-card h2 { margin-top: var(--space-8); color: var(--color-background); font-family: var(--font-editorial); font-size: 2rem; font-weight: var(--heading-weight, var(--weight-title)); }
 .value-card > p { margin-top: var(--space-4); font-size: 0.875rem; line-height: 2; }
 .value-card--quote { color: var(--color-primary); background: var(--color-background); }
 .value-card--quote > svg { color: var(--color-primary); }
