@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { authenticate, authorize } from '../auth/middleware.js'
 import { pool } from '../db/client.js'
+import { config } from '../config.js'
 import { AppError, asyncHandler } from '../http/errors.js'
 import { ensureLeadForUser } from '../leads/service.js'
 import { recordAnalyticsEvent } from '../analytics/service.js'
@@ -42,6 +43,13 @@ const cancelBookingSchema = z.object({
 
 export const adminRouter = Router()
 adminRouter.use(authenticate, authorize('ADMIN'))
+adminRouter.use((request, _response, next) => {
+  const origin = request.headers.origin
+  if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method) && origin && origin !== new URL(config.FRONTEND_ORIGIN).origin) {
+    return next(new AppError(403, 'FORBIDDEN', 'Origem não autorizada.'))
+  }
+  next()
+})
 adminRouter.use('/google-calendar', googleCalendarRouter)
 adminRouter.use('/billing', adminBillingRouter)
 adminRouter.use('/plans', adminPlansRouter)

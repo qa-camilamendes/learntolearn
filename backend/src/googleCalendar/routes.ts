@@ -2,15 +2,14 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { hashSessionToken, SESSION_COOKIE } from '../auth/session.js'
 import { config } from '../config.js'
-import { AppError, asyncHandler } from '../http/errors.js'
+import { asyncHandler } from '../http/errors.js'
 import { availableCalendars, beginCalendarOAuth, calendarStatus, disconnectCalendar, finishCalendarOAuth, retryCalendarSync, selectCalendar, syncCalendar, syncCalendarImports } from './service.js'
 
 // Mounted exclusively behind the existing authenticate + authorize('ADMIN') chain.
 export const googleCalendarRouter = Router()
-googleCalendarRouter.use((request, response, next) => {
+googleCalendarRouter.use((_request, response, next) => {
   response.setHeader('Cache-Control', 'no-store')
   response.setHeader('Referrer-Policy', 'no-referrer')
-  if (request.method !== 'GET' && request.headers.origin && request.headers.origin !== new URL(config.FRONTEND_ORIGIN).origin) return next(new AppError(403, 'FORBIDDEN', 'Origem não autorizada.'))
   next()
 })
 googleCalendarRouter.get('/status', asyncHandler(async (_request, response) => { response.json(await calendarStatus()) }))
