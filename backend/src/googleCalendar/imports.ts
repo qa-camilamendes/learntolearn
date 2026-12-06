@@ -98,11 +98,11 @@ export async function applyImportSnapshot(client: PoolClient, calendarId: string
     await client.query('UPDATE google_calendar_imports SET state=$2,checked_at=now() WHERE slot_id=$1 AND state<>$2', [slot.slot_id, state])
   }
   const known = new Set((await client.query<{ event_id: string }>(
-    'SELECT event_id FROM google_calendar_events',
+    'SELECT event_id FROM google_calendar_events WHERE calendar_id=$1', [calendarId],
   )).rows.map(row => row.event_id))
   for (const event of snapshot.events.values()) {
     if (known.has(event.id) || event.extendedProperties?.private?.learnToLearnSlot || event.extendedProperties?.private?.learnToLearnBooking ||
-        !/^[a-zA-Z0-9_-]{1,64}$/.test(event.id)) continue
+        !/^[a-zA-Z0-9_-]{1,1024}$/.test(event.id)) continue
     const interval = importInterval(event, account)
     if (!interval || endOf(interval) > snapshot.end || await conflicts(interval)) continue
     const inserted = await client.query<{ id: number }>(`

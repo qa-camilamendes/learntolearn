@@ -394,6 +394,44 @@ async function listedOffers() {
 }
 
 describe('Google availability imports', () => {
+  it('imports a 1024-character event ID once', async () => {
+    const owner = await admin()
+    await connect(owner.agent)
+    const id = 'a'.repeat(1024)
+    googleOffer(id)
+    expect((await importOffers(owner)).body).toEqual({ created: 1, updated: 0 })
+    expect((await importOffers(owner)).body).toEqual({ created: 0, updated: 0 })
+    expect(await listedOffers()).toHaveLength(1)
+    expect(eventCalls('PATCH')).toHaveLength(1)
+  })
+
+  it('imports the same event ID independently across calendars', async () => {
+    const owner = await admin()
+    await connect(owner.agent)
+    googleOffer('reusedid')
+    expect((await importOffers(owner)).body.created).toBe(1)
+    const original = structuredClone(events.get(`${teacher}/reusedid`)!)
+    const secondary = 'secondary@example.test'
+    const startsAt = Date.now() + 96 * 3_600_000
+    const distinct = {
+      ...original, iCalUID: 'distinct-calendar@example.test', extendedProperties: {},
+      start: { dateTime: new Date(startsAt).toISOString() },
+      end: { dateTime: new Date(startsAt + 3_600_000).toISOString() },
+    }
+    events.set(`${secondary}/reusedid`, distinct)
+    expect((await owner.agent.patch(`${base}/calendar`).send({ calendarId: secondary })).status).toBe(200)
+    expect((await importOffers(owner)).body).toEqual({ created: 1, updated: 0 })
+    expect((await importOffers(owner)).body).toEqual({ created: 0, updated: 0 })
+    expect(events.get(`${teacher}/reusedid`)).toEqual(original)
+    const imported = await pool.query('SELECT calendar_id, slot_id, synced_revision FROM google_calendar_events WHERE event_id=$1', ['reusedid'])
+    expect(imported.rows).toEqual(expect.arrayContaining([
+      expect.objectContaining({ calendar_id: teacher, synced_revision: 1 }),
+      expect.objectContaining({ calendar_id: secondary, synced_revision: 1 }),
+    ]))
+    expect(new Set(imported.rows.map(row => row.slot_id)).size).toBe(2)
+    expect(eventCalls('PATCH')).toHaveLength(2)
+  })
+
   it('withholds a local import until its conditional marker write succeeds', async () => {
     const owner = await admin(), learner = await student()
     await connect(owner.agent)
@@ -749,6 +787,22 @@ describe('calendar coverage follow-up', () => {
       expect(events.size).toBe(1)
       expect((await pool.query('SELECT count(*)::int AS n FROM lesson_bookings')).rows[0].n).toBe(1)
     } finally { release() }
+  })
+
+  it('rejects a booking when the external availability check consumes its freshness budget', async () => {
+    const owner = await admin(), learner = await student()
+    await connect(owner.agent)
+    const slotId = await slot()
+    const now = Date.now()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      holdQuery = async () => { vi.setSystemTime(now + 11_000) }
+      expect((await learner.agent.post('/api/bookings').send({ slotId })).status).toBe(503)
+      expect((await pool.query('SELECT id FROM lesson_bookings WHERE slot_id=$1', [slotId])).rowCount).toBe(0)
+      expect(eventCalls('POST')).toHaveLength(0)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('CT-GCAL-026 backfills free, booked and blocked slots and keeps the secondary destination on reconnect', async () => {
@@ -1343,6 +1397,13 @@ describe('slot lifecycle and calendar conflicts', () => {
         { ...previous[1], slot_id: null, legacy_booking_id: 22 },
       ])
       expect((await client.query('SELECT 1 FROM lesson_slots')).rowCount).toBe(2)
+      await client.query(await readFile('migrations/0014_google_calendar_imports.sql', 'utf8'))
+      await client.query("INSERT INTO google_calendar_imports(slot_id,remote_uid,state) VALUES(11,'legacy-uid','READY')")
+      const jobs = (await client.query('SELECT * FROM google_calendar_events ORDER BY booking_id')).rows
+      const imports = (await client.query('SELECT * FROM google_calendar_imports')).rows
+      await client.query(await readFile('migrations/0015_google_calendar_event_identity.sql', 'utf8'))
+      expect((await client.query('SELECT * FROM google_calendar_events ORDER BY booking_id')).rows).toEqual(jobs)
+      expect((await client.query('SELECT * FROM google_calendar_imports')).rows).toEqual(imports)
     } finally {
       await client.query('ROLLBACK')
       client.release()

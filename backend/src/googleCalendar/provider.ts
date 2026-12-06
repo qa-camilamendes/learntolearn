@@ -182,7 +182,7 @@ export async function claimImport(token: string, calendarId: string, eventId: st
 
 export async function synchronizeEvent(accessToken: string, calendarId: string, eventId: string, payload: Record<string, unknown>, cancelled: boolean, previouslySynced: boolean, owner: EventOwner, importUid?: string | null) {
   const collection = `${apiBase}/calendars/${encodeURIComponent(calendarId)}/events`
-  const eventUrl = `${collection}/${eventId}?sendUpdates=none`
+  const eventUrl = `${collection}/${encodeURIComponent(eventId)}?sendUpdates=none`
   const headers = { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }
   if (!cancelled && !previouslySynced) {
     const body = JSON.stringify({ ...payload, id: eventId }, (key, value) =>
@@ -197,7 +197,7 @@ export async function synchronizeEvent(accessToken: string, calendarId: string, 
   }
   try {
     const fields = 'id,etag,status,extendedProperties/private' + (importUid ? ',iCalUID,start,end' : '')
-    const existing = await googleRequest(`${collection}/${eventId}?fields=${fields}`, { headers })
+    const existing = await googleRequest(`${collection}/${encodeURIComponent(eventId)}?fields=${fields}`, { headers })
     const event = await existing.json() as ListedEvent
     if (event.status === 'cancelled') {
       if (cancelled) return

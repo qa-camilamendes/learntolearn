@@ -48,7 +48,7 @@ export const googleCalendarEvents = pgTable('google_calendar_events', {
   bookingId: integer('booking_id'),
   legacyBookingId: integer('legacy_booking_id'),
   slotId: integer('slot_id').unique('google_calendar_events_slot_unique').references(() => lessonSlots.id, { onDelete: 'set null' }),
-  eventId: varchar('event_id', { length: 64 }).notNull().unique(),
+  eventId: varchar('event_id', { length: 1024 }).notNull(),
   calendarId: text('calendar_id').notNull(),
   desiredStatus: varchar('desired_status', { length: 16 }).notNull(),
   payload: jsonb('payload').notNull(),
@@ -58,7 +58,7 @@ export const googleCalendarEvents = pgTable('google_calendar_events', {
   nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }).notNull().defaultNow(),
   lastErrorCode: varchar('last_error_code', { length: 64 }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-}, (table) => [primaryKey({ columns: [table.eventId] })])
+}, (table) => [primaryKey({ columns: [table.calendarId, table.eventId] })])
 
 export const googleCalendarAudit = pgTable('google_calendar_audit', {
   id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),

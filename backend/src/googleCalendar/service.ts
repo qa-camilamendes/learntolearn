@@ -172,9 +172,9 @@ export async function disconnectCalendar(adminId: number) {
 export async function queueCalendarSlot(client: PoolClient, slotId: number) {
   const result = await client.query<ScheduleInterval & {
     status: string; booking_id: number | null; type: string | null
-    calendar_id: string | null; event_id: string | null
+    calendar_id: string | null; event_id: string | null; event_calendar_id: string | null
   }>(`SELECT s.starts_at, s.duration_minutes, s.status, b.id AS booking_id, b.type,
-         e.event_id, CASE WHEN c.encrypted_tokens IS NOT NULL THEN c.calendar_id END AS calendar_id
+         e.event_id, e.calendar_id AS event_calendar_id, CASE WHEN c.encrypted_tokens IS NOT NULL THEN c.calendar_id END AS calendar_id
        FROM lesson_slots s
        LEFT JOIN lesson_bookings b ON b.slot_id = s.id AND b.cancelled_at IS NULL
        LEFT JOIN google_calendar_events e ON e.slot_id = s.id
@@ -204,8 +204,8 @@ export async function queueCalendarSlot(client: PoolClient, slotId: number) {
     await client.query(`UPDATE google_calendar_events
       SET payload=$2, booking_id=$3, desired_status='ACTIVE', revision=revision+1,
           attempts=0, next_attempt_at=now(), last_error_code=NULL, updated_at=now()
-      WHERE event_id=$1 AND (payload IS DISTINCT FROM $2::jsonb OR desired_status <> 'ACTIVE')`,
-    [slot.event_id, json, slot.booking_id])
+      WHERE event_id=$1 AND calendar_id=$4 AND (payload IS DISTINCT FROM $2::jsonb OR desired_status <> 'ACTIVE')`,
+    [slot.event_id, json, slot.booking_id, slot.event_calendar_id])
     return
   }
   await client.query(`INSERT INTO google_calendar_events(slot_id,booking_id,event_id,calendar_id,desired_status,payload)
@@ -312,6 +312,7 @@ export async function prepareCalendarCheck(slot: ScheduleInterval, slotId?: numb
   const imported = await readImportBinding(pool, slotId)
   const enabled = googleCalendarConfigured()
   const connection = enabled ? await readConnection() : undefined
+  const verifiedSince = Date.now()
   if (imported && (!connection?.encrypted_tokens || !connection.account_email || connection.calendar_id !== imported.calendar_id || imported.state !== 'READY')) {
     throw unavailableSlot()
   }
@@ -329,13 +330,14 @@ export async function prepareCalendarCheck(slot: ScheduleInterval, slotId?: numb
       throw availabilityError()
     }
   }
-  const verifiedAt = Date.now()
   return async (client: PoolClient, current: ScheduleInterval) => {
     if (slot.starts_at.getTime() !== current.starts_at.getTime() || slot.duration_minutes !== current.duration_minutes ||
         current.starts_at.getTime() <= Date.now()) throw unavailableSlot()
     if (enabled) {
       await client.query('SELECT pg_advisory_xact_lock_shared($1)', [calendarIdentityLock])
-      if (!sameCalendar(connection, await readConnection(client)) || Date.now() - verifiedAt > 10_000) throw availabilityError()
+      // Count the remote read and the wait for the local lock against the same freshness budget.
+      if (!sameCalendar(connection, await readConnection(client)) ||
+          (connection?.encrypted_tokens && Date.now() - verifiedSince > 10_000)) throw availabilityError()
     }
     const binding = await readImportBinding(client, slotId)
     if (binding?.event_id !== imported?.event_id || binding?.remote_uid !== imported?.remote_uid ||
@@ -416,7 +418,7 @@ export async function syncCalendar(slotId?: number, onlyImportClaims = false) {
           WHERE e.revision > e.synced_revision AND e.next_attempt_at <= now()
           AND (i.state IS NULL OR i.state IN ('READY','PENDING'))
           AND (NOT $2 OR (i.state='PENDING' AND e.synced_revision=0))
-          AND ($1::integer IS NULL OR e.slot_id=$1) ORDER BY e.updated_at, e.event_id LIMIT 1`, [slotId ?? null, onlyImportClaims])
+          AND ($1::integer IS NULL OR e.slot_id=$1) ORDER BY e.updated_at, e.calendar_id, e.event_id LIMIT 1`, [slotId ?? null, onlyImportClaims])
         const event = result.rows[0]
         if (!event) return false
         const claiming = event.remote_uid && event.synced_revision === 0
@@ -439,7 +441,7 @@ export async function syncCalendar(slotId?: number, onlyImportClaims = false) {
           if (!sameCalendar(connection, current) && connection.account_email !== current.account_email) return
           if (failure) {
             const error = failure.error
-            await client.query("UPDATE google_calendar_events SET attempts=attempts+1,last_error_code=$2,next_attempt_at=now()+($3 * interval '1 second'),updated_at=now() WHERE event_id=$1 AND revision=$4", [event.event_id, errorCode(error), Math.min(600, 30 * 2 ** Math.min(event.attempts, 5)), event.revision])
+            await client.query("UPDATE google_calendar_events SET attempts=attempts+1,last_error_code=$2,next_attempt_at=now()+($3 * interval '1 second'),updated_at=now() WHERE event_id=$1 AND revision=$4 AND calendar_id=$5", [event.event_id, errorCode(error), Math.min(600, 30 * 2 ** Math.min(event.attempts, 5)), event.revision, event.calendar_id])
             await storeError(client, error)
             await audit(client, 'EVENT_SYNC', 'FAILED', undefined, event.booking_id ?? undefined, errorCode(error))
             return
@@ -447,11 +449,11 @@ export async function syncCalendar(slotId?: number, onlyImportClaims = false) {
           await client.query(`UPDATE google_calendar_events SET synced_revision=GREATEST(synced_revision,$2),
             attempts=CASE WHEN revision=$2 THEN 0 ELSE attempts END,
             last_error_code=CASE WHEN revision=$2 THEN NULL ELSE last_error_code END
-            WHERE event_id=$1 AND (NOT $3 OR revision=$2)`, [event.event_id, event.revision, Boolean(claiming)])
+            WHERE event_id=$1 AND calendar_id=$4 AND (NOT $3 OR revision=$2)`, [event.event_id, event.revision, Boolean(claiming), event.calendar_id])
           if (claiming) await client.query(`UPDATE google_calendar_imports SET state='READY',checked_at=now()
             WHERE slot_id=$1 AND state='PENDING' AND EXISTS
-              (SELECT 1 FROM google_calendar_events WHERE event_id=$2 AND revision=$3 AND synced_revision=$3)`,
-          [event.slot_id, event.event_id, event.revision])
+              (SELECT 1 FROM google_calendar_events WHERE event_id=$2 AND revision=$3 AND synced_revision=$3 AND calendar_id=$4)`,
+          [event.slot_id, event.event_id, event.revision, event.calendar_id])
           await client.query("UPDATE google_calendar_connection SET status='CONNECTED',last_error_code=NULL,updated_at=now() WHERE id=1")
           await audit(client, event.desired_status === 'CANCELLED' ? 'EVENT_CANCELLED' : 'EVENT_SYNCED', 'SUCCESS', undefined, event.booking_id ?? undefined)
         }, false, session)
