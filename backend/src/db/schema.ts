@@ -45,7 +45,9 @@ export const googleCalendarOauthStates = pgTable('google_calendar_oauth_states',
 }, (table) => [index('google_calendar_oauth_expiry_idx').on(table.expiresAt)])
 
 export const googleCalendarEvents = pgTable('google_calendar_events', {
-  bookingId: integer('booking_id').primaryKey(),
+  bookingId: integer('booking_id'),
+  legacyBookingId: integer('legacy_booking_id'),
+  slotId: integer('slot_id').unique('google_calendar_events_slot_unique').references(() => lessonSlots.id, { onDelete: 'set null' }),
   eventId: varchar('event_id', { length: 64 }).notNull().unique(),
   calendarId: text('calendar_id').notNull(),
   desiredStatus: varchar('desired_status', { length: 16 }).notNull(),
@@ -56,7 +58,7 @@ export const googleCalendarEvents = pgTable('google_calendar_events', {
   nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }).notNull().defaultNow(),
   lastErrorCode: varchar('last_error_code', { length: 64 }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-})
+}, (table) => [primaryKey({ columns: [table.eventId] })])
 
 export const googleCalendarAudit = pgTable('google_calendar_audit', {
   id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
@@ -102,6 +104,13 @@ export const lessonBookings = pgTable('lesson_bookings', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [unique('lesson_bookings_slot_unique').on(table.slotId), index('lesson_bookings_student_id_idx').on(table.studentId)])
+
+export const googleCalendarImports = pgTable('google_calendar_imports', {
+  slotId: integer('slot_id').primaryKey().references(() => lessonSlots.id, { onDelete: 'restrict' }),
+  remoteUid: text('remote_uid').notNull(),
+  state: varchar('state', { length: 16 }).notNull(),
+  checkedAt: timestamp('checked_at', { withTimezone: true }).notNull().defaultNow(),
+})
 
 export const notificationDeliveries = pgTable('notification_deliveries', {
   id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),

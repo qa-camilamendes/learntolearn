@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { hashSessionToken, SESSION_COOKIE } from '../auth/session.js'
 import { config } from '../config.js'
 import { AppError, asyncHandler } from '../http/errors.js'
-import { availableCalendars, beginCalendarOAuth, calendarStatus, disconnectCalendar, finishCalendarOAuth, retryCalendarSync, selectCalendar } from './service.js'
+import { availableCalendars, beginCalendarOAuth, calendarStatus, disconnectCalendar, finishCalendarOAuth, retryCalendarSync, selectCalendar, syncCalendar, syncCalendarImports } from './service.js'
 
 // Mounted exclusively behind the existing authenticate + authorize('ADMIN') chain.
 export const googleCalendarRouter = Router()
@@ -31,3 +31,8 @@ googleCalendarRouter.patch('/calendar', asyncHandler(async (request, response) =
 }))
 googleCalendarRouter.post('/disconnect', asyncHandler(async (request, response) => { response.json(await disconnectCalendar(request.auth!.userId)) }))
 googleCalendarRouter.post('/sync', asyncHandler(async (_request, response) => { await retryCalendarSync(); response.json(await calendarStatus()) }))
+googleCalendarRouter.post('/imports/sync', asyncHandler(async (_request, response) => {
+  const changes = await syncCalendarImports()
+  await syncCalendar(undefined, true)
+  response.json(changes)
+}))
