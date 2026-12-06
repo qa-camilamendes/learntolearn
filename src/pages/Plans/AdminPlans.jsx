@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { useAuth } from '../../context/AuthContext'
+import AdminHeader from '../../components/layout/AdminHeader'
 import Button from '../../components/ui/Button'
 import StatePanel from '../../components/ui/StatePanel'
 import PlanDetails from '../../components/shared/PlanDetails'
@@ -9,7 +8,6 @@ import './Plans.css'
 
 const emptyPlan=()=>({name:'',kind:'TERM',periodMonths:'3',lessonsPerWeek:'',hoursPerWeek:'',maxLessonMinutes:'60',price:'',active:true})
 export default function AdminPlans() {
-  const {user,signOut}=useAuth()
   const [state,setState]=useState({plans:[],loading:true,error:null})
   const [form,setForm]=useState(null)
   const [busy,setBusy]=useState(false)
@@ -35,7 +33,7 @@ export default function AdminPlans() {
     }catch(error){setFeedback({tone:'error',message:error.message})}finally{setBusy(false)}
   }
   return <main className="admin-page">
-    <header className="admin-header"><div><Link className="admin-brand" to="/">Learn to Learn</Link><nav className="admin-nav"><Link to="/admin/agenda">Agenda</Link><Link to="/admin/leads">Funil</Link><Link className="is-active" to="/admin/planos">Planos</Link><Link to="/admin/financeiro">Financeiro</Link><Link to="/minha-conta">Minha conta</Link></nav></div><div className="admin-header__account"><span>{user.name}</span><button type="button" onClick={()=>void signOut()}>Sair</button></div></header>
+    <AdminHeader />
     <div className="admin-shell">
       <section className="admin-intro"><div><span className="admin-kicker">Gestão de planos</span><h1>Modalidades e mensalidades</h1><p>Cadastre as condições aprovadas. Campos ainda não definidos podem ficar vazios. Vincule o plano ao aluno pelo Funil.</p></div></section>
       {feedback && <p className={`admin-feedback admin-feedback--${feedback.tone}`} role={feedback.tone==='error'?'alert':'status'}>{feedback.message}</p>}

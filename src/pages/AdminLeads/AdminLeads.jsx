@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import AdminHeader from '../../components/layout/AdminHeader'
 import Button from '../../components/ui/Button'
 import ConfirmDialog from '../../components/ui/ConfirmDialog'
 import StatePanel from '../../components/ui/StatePanel'
@@ -12,7 +12,7 @@ const sourceLabels = { FORM: 'Formulário', REGISTER: 'Cadastro', SCHEDULE: 'Age
 const historyOrigins = { PUBLIC_FORM: 'Formulário público', REGISTRATION: 'Cadastro', BOOKING: 'Reserva', LESSON_COMPLETED: 'Conclusão da aula', MANUAL: 'Alteração administrativa', CORRECTION: 'Correção administrativa', FINANCIAL: 'Gestão financeira', SYSTEM: 'Sistema', MIGRATION: 'Estado existente na atualização' }
 
 export default function AdminLeads() {
-  const { status: authStatus, user, signOut } = useAuth()
+  const { status: authStatus, user } = useAuth()
   const [filters, setFilters] = useState({ days: 'all', status: '', source: '' })
   const [state, setState] = useState({ leads: [], stages: [], metrics: null, status: 'loading', error: null })
   const [planSelection, setPlanSelection] = useState(null)
@@ -88,10 +88,7 @@ export default function AdminLeads() {
   const funnel = state.metrics?.funnel
   return (
     <main className="admin-page">
-      <header className="admin-header">
-        <div><Link className="admin-brand" to="/">Learn to Learn</Link><nav className="admin-nav"><Link to="/admin/agenda">Agenda</Link><Link className="is-active" to="/admin/leads">Funil</Link><Link to="/admin/planos">Planos</Link><Link to="/admin/financeiro">Financeiro</Link><Link to="/minha-conta">Minha conta</Link></nav></div>
-        <div className="admin-header__account"><span>{user.name}</span><button onClick={() => void signOut()} type="button">Sair</button></div>
-      </header>
+      <AdminHeader />
 
       <div className="admin-shell">
         <section className="admin-intro admin-intro--leads">

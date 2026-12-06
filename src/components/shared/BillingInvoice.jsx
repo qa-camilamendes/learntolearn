@@ -8,8 +8,14 @@ export default function BillingInvoice({invoice,children}) {
   return <article className="billing-invoice">
     <h3>{invoice.studentName || invoice.planName}</h3>
     {invoice.studentName && <p>{invoice.studentEmail} · {invoice.planName}</p>}
-    <p><strong>{money(invoice.amountCents)}</strong> · Vencimento: {invoiceDate(invoice.dueDate)}</p>
-    <p className={`billing-status billing-status--${invoice.status.toLowerCase()}`}>{billingStatusLabels[invoice.status]}</p>
+    {invoice.studentName ? <>
+      <p><strong>{money(invoice.amountCents)}</strong> · Vencimento: {invoiceDate(invoice.dueDate)}</p>
+      <p className={`billing-status billing-status--${invoice.status.toLowerCase()}`}>{billingStatusLabels[invoice.status]}</p>
+    </> : <dl className="billing-invoice__facts">
+      <div><dt>Valor</dt><dd><strong>{money(invoice.amountCents)}</strong></dd></div>
+      <div><dt>Vencimento</dt><dd><time dateTime={invoice.dueDate}>{invoiceDate(invoice.dueDate)}</time></dd></div>
+      <div><dt>Situação</dt><dd className={`billing-status billing-status--${invoice.status.toLowerCase()}`}>{billingStatusLabels[invoice.status]}</dd></div>
+    </dl>}
     {invoice.paidAt && <p>Baixa em {new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date(invoice.paidAt))}</p>}
     <details><summary>Histórico de cobranças ({invoice.events.length})</summary>
       {!invoice.events.length && <p>Nenhuma tentativa registrada.</p>}

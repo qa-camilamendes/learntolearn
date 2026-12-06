@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { useAuth } from '../../context/AuthContext'
+import AdminHeader from '../../components/layout/AdminHeader'
 import Button from '../../components/ui/Button'
 import ConfirmDialog from '../../components/ui/ConfirmDialog'
 import StatePanel from '../../components/ui/StatePanel'
@@ -9,7 +8,6 @@ import { createInvoice, getBillingSettings, getBillingStudents, getInvoices, pay
 import './Billing.css'
 
 export default function AdminBilling(){
-  const {user,signOut}=useAuth()
   const [state,setState]=useState({loading:true,error:null,students:[],invoices:[],settings:null,nextCursor:null})
   const [filter,setFilter]=useState('')
   const [config,setConfig]=useState({enabled:false,pixKey:'',followupIntervalDays:''})
@@ -31,7 +29,7 @@ export default function AdminBilling(){
     try{await work();await load();setFeedback({tone:'success',message})}catch(error){setFeedback({tone:'error',message:error.message})}finally{setBusy(false)}
   }
   return <main className="admin-page">
-    <header className="admin-header"><div><Link className="admin-brand" to="/">Learn to Learn</Link><nav className="admin-nav"><Link to="/admin/agenda">Agenda</Link><Link to="/admin/leads">Funil</Link><Link to="/admin/planos">Planos</Link><Link className="is-active" to="/admin/financeiro">Financeiro</Link><Link to="/minha-conta">Minha conta</Link></nav></div><div className="admin-header__account"><span>{user.name}</span><button type="button" onClick={()=>void signOut()}>Sair</button></div></header>
+    <AdminHeader />
     <div className="admin-shell">
       <section className="admin-intro"><div><span className="admin-kicker">Gestão financeira</span><h1>Mensalidades e pagamentos</h1><p>Registre os vencimentos dos planos vinculados e confirme a baixa após conferir o pagamento. Aulas já confirmadas permanecem preservadas.</p></div></section>
       {feedback && <p className={`admin-feedback admin-feedback--${feedback.tone}`} role={feedback.tone==='error'?'alert':'status'}>{feedback.message}</p>}

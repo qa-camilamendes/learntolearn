@@ -33,6 +33,7 @@ export const Check = (props) => <IconBase {...props}><path d="m5 12 4 4L19 6" />
 export const Sparkles = (props) => <IconBase {...props}><path d="m12 3 1.2 3.8L17 8l-3.8 1.2L12 13l-1.2-3.8L7 8l3.8-1.2Z" /><path d="m5 14 .8 2.2L8 17l-2.2.8L5 20l-.8-2.2L2 17l2.2-.8ZM19 13l.6 1.4L21 15l-1.4.6L19 17l-.6-1.4L17 15l1.4-.6Z" /></IconBase>
 export const Clock = (props) => <IconBase {...props}><circle cx="12" cy="12" r="9" /><path d="M12 7v5h4" /></IconBase>
 export const LogIn = (props) => <IconBase {...props}><path d="M10 17l5-5-5-5M15 12H3M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" /></IconBase>
+export const LogOut = (props) => <IconBase {...props}><path d="M15 17l5-5-5-5M20 12H8M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5" /></IconBase>
 export const Heart = (props) => <IconBase {...props}><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" /></IconBase>
 export const Lightbulb = (props) => <IconBase {...props}><path d="M9 18h6M10 22h4M8.5 15.5A7 7 0 1 1 15.5 15.5c-.8.6-1.2 1.4-1.3 2.5h-4.4c-.1-1.1-.5-1.9-1.3-2.5Z" /></IconBase>
 export const Quote = (props) => <IconBase {...props}><path d="M8 10H4a4 4 0 0 1 4-4v8a4 4 0 0 1-4 4M20 10h-4a4 4 0 0 1 4-4v8a4 4 0 0 1-4 4" /></IconBase>
@@ -45,3 +46,6 @@ export const Play = (props) => <IconBase {...props}><path d="m8 5 11 7-11 7Z" />
 export const Asterisk = (props) => <IconBase {...props}><path d="M12 2v20M4 7l16 10M20 7 4 17" /></IconBase>
 export const Repeat = (props) => <IconBase {...props}><path d="M17 2l4 4-4 4" /><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4" /><path d="M21 13v2a3 3 0 0 1-3 3H3" /></IconBase>
 export const Notebook = (props) => <IconBase {...props}><rect x="6" y="3" width="14" height="18" rx="2" /><path d="M10 7h6M10 11h6M3 7h3M3 12h3M3 17h3" /></IconBase>
+export const Wallet = (props) => <IconBase {...props}><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M21 10h-5a2 2 0 0 0 0 4h5" /></IconBase>
+export const UserIcon = (props) => <IconBase {...props}><circle cx="12" cy="8" r="4" /><path d="M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2" /></IconBase>
+export const Lock = (props) => <IconBase {...props}><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3" /></IconBase>

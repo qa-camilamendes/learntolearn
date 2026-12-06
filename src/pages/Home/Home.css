@@ -18,7 +18,7 @@
   color: var(--color-primary);
   font-family: var(--font-editorial);
   font-size: 3.5rem;
-  font-weight: 400;
+  font-weight: var(--heading-weight, var(--weight-title));
   letter-spacing: -0.035em;
   line-height: 0.93;
 }
@@ -159,7 +159,7 @@
   color: var(--color-primary);
   font-family: var(--font-editorial);
   font-size: 1.9rem;
-  font-weight: 400;
+  font-weight: var(--weight-title);
   line-height: 1.2;
 }
 
