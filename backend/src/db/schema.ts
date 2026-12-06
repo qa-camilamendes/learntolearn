@@ -1,4 +1,5 @@
-import { bigint, boolean, date, index, integer, jsonb, pgEnum, numeric, pgTable, primaryKey, serial, text, timestamp, unique, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
+import { sql } from 'drizzle-orm'
+import { bigint, boolean, check, date, index, integer, jsonb, pgEnum, numeric, pgTable, primaryKey, serial, text, timestamp, unique, uniqueIndex, varchar } from 'drizzle-orm/pg-core'
 
 export const userRole = pgEnum('user_role', ['STUDENT', 'ADMIN'])
 
@@ -104,6 +105,22 @@ export const lessonBookings = pgTable('lesson_bookings', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [unique('lesson_bookings_slot_unique').on(table.slotId), index('lesson_bookings_student_id_idx').on(table.studentId)])
+
+export const studentBookingCancellations = pgTable('student_booking_cancellations', {
+  bookingId: integer('booking_id').primaryKey(),
+  slotId: integer('slot_id').notNull().references(() => lessonSlots.id, { onDelete: 'restrict' }),
+  studentId: integer('student_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
+  cancelledBy: integer('cancelled_by').notNull().references(() => users.id, { onDelete: 'restrict' }),
+  type: lessonType('type').notNull(),
+  startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+  durationMinutes: integer('duration_minutes').notNull(),
+  bookedAt: timestamp('booked_at', { withTimezone: true }).notNull(),
+  cancelledAt: timestamp('cancelled_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index('student_booking_cancellations_student_starts_idx').on(table.studentId, table.startsAt),
+  check('student_booking_cancellations_duration_minutes_check', sql`${table.durationMinutes} > 0`),
+  check('student_booking_cancellations_check', sql`${table.cancelledBy} = ${table.studentId}`),
+])
 
 export const googleCalendarImports = pgTable('google_calendar_imports', {
   slotId: integer('slot_id').primaryKey().references(() => lessonSlots.id, { onDelete: 'restrict' }),

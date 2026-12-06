@@ -1009,6 +1009,9 @@ describe('durable synchronization and business regression', () => {
     expect((await learner.agent.delete(`/api/bookings/${bookingId}`)).status).toBe(204)
     expect((await pool.query('SELECT * FROM lesson_bookings WHERE id=$1',[bookingId])).rowCount).toBe(0)
     expect((await pool.query('SELECT status FROM lesson_slots WHERE id=$1',[slotId])).rows[0].status).toBe('AVAILABLE')
+    expect((await learner.agent.get('/api/bookings/me')).body.lessons).toEqual([expect.objectContaining({
+      bookingId,status:'CANCELLED',cancellation:expect.objectContaining({actorRole:'STUDENT'}),
+    })])
     await vi.waitFor(async () => expect((await owner.agent.get(`${base}/status`)).body).toMatchObject({status:'ERROR',pending:1}))
     failure='';await owner.agent.post(`${base}/sync`)
     expect([...events.keys()]).toEqual(remoteKeys)

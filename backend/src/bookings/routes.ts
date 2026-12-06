@@ -35,14 +35,23 @@ bookingsRouter.get('/me', asyncHandler(async (request, response) => {
     status: string
     cancellation_reason: string | null
     cancelled_at: Date | null
+    cancelled_by_role: 'ADMIN' | 'STUDENT' | null
   }>(
-    `SELECT b.id AS booking_id, s.id AS slot_id, s.starts_at, s.duration_minutes, b.type, s.status,
-            b.cancellation_reason, b.cancelled_at
-     FROM lesson_bookings b
-     JOIN lesson_slots s ON s.id = b.slot_id
-     WHERE b.student_id = $1
-     ${date.data === undefined ? '' : "AND (s.starts_at AT TIME ZONE 'America/Sao_Paulo')::date = $2::date"}
-     ORDER BY s.starts_at ASC`,
+    `SELECT * FROM (
+       SELECT b.id AS booking_id, s.id AS slot_id, s.starts_at, s.duration_minutes, b.type, s.status::text,
+              b.cancellation_reason, b.cancelled_at, actor.role::text AS cancelled_by_role
+       FROM lesson_bookings b
+       JOIN lesson_slots s ON s.id = b.slot_id
+       LEFT JOIN users actor ON actor.id = b.cancelled_by
+       WHERE b.student_id = $1
+       UNION ALL
+       SELECT h.booking_id, h.slot_id, h.starts_at, h.duration_minutes, h.type, 'CANCELLED',
+              NULL, h.cancelled_at, 'STUDENT'
+       FROM student_booking_cancellations h
+       WHERE h.student_id = $1
+     ) lessons
+     ${date.data === undefined ? '' : "WHERE (starts_at AT TIME ZONE 'America/Sao_Paulo')::date = $2::date"}
+     ORDER BY starts_at ASC, booking_id ASC`,
     date.data === undefined ? [request.auth!.userId] : [request.auth!.userId, date.data],
   )
   response.json({ lessons: result.rows.map((row) => ({
@@ -55,6 +64,7 @@ bookingsRouter.get('/me', asyncHandler(async (request, response) => {
     cancellation: row.cancelled_at ? {
       reason: row.cancellation_reason,
       cancelledAt: row.cancelled_at.toISOString(),
+      ...(row.cancelled_by_role ? { actorRole: row.cancelled_by_role } : {}),
     } : null,
   })) })
 }))

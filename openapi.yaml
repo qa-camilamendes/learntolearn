@@ -395,6 +395,10 @@ components:
           type: string
           format: date-time
           example: '2026-11-28T14:00:00.000Z'
+        actorRole:
+          type: string
+          enum: [STUDENT, ADMIN]
+          description: Papel de quem cancelou, quando registrado.
       example:
         reason: Indisponibilidade da professora na data agendada.
         cancelledAt: '2026-11-28T14:00:00.000Z'

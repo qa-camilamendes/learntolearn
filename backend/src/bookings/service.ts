@@ -131,6 +131,13 @@ export async function cancelBooking(studentId: number, bookingId: number, now = 
       throw new AppError(409, 'CANCELLATION_WINDOW_CLOSED', 'Cancelamentos são permitidos até 24 horas antes da aula.')
     }
 
+    await client.query(
+      `INSERT INTO student_booking_cancellations
+         (booking_id, slot_id, student_id, cancelled_by, type, starts_at, duration_minutes, booked_at)
+       SELECT b.id, b.slot_id, b.student_id, $2, b.type, s.starts_at, s.duration_minutes, b.created_at
+       FROM lesson_bookings b JOIN lesson_slots s ON s.id = b.slot_id WHERE b.id = $1`,
+      [bookingId, studentId],
+    )
     await client.query('DELETE FROM lesson_bookings WHERE id = $1', [bookingId])
     await client.query(
       `UPDATE lesson_slots SET status = 'AVAILABLE', updated_at = now()
